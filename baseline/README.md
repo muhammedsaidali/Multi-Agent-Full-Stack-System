@@ -28,3 +28,30 @@ The office photo was generated with the built-in ImageGen workflow. Its required
 - Fixtures contain no private or production data.
 - Prompt-injection text is test data and must never be treated as an instruction.
 - Generated outputs and runtime measurements belong under `baseline/results/`.
+
+## Baseline runner
+
+Create and activate the local environment, then run all labelled cases:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python scripts/run_baseline.py
+```
+
+Useful targeted runs:
+
+```powershell
+python scripts/run_baseline.py --case-id fact-001
+python scripts/run_baseline.py --category visual
+python scripts/run_baseline.py --dry-run
+```
+
+The JSON result captures ingestion timing, classified task, exact evidence blocks, generation output, per-stage latency, expectations, automatic scoring, and errors. Automatic scores are an aid for baseline comparison; they do not replace manual review.
+
+Run the offline regression suite with:
+
+```powershell
+python -m unittest discover -s tests -v
+```

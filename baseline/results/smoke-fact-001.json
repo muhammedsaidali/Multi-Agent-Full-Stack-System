@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-08-13T12:06:54.531815+00:00",
+  "finished_at": "2026-08-13T12:07:07.941224+00:00",
+  "environment": {
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "text_model": "fast-llama",
+    "embedding_model": "nomic-embed-text:v1.5",
+    "vision_model": "moondream:latest"
+  },
+  "dataset": "baseline\\questions.jsonl",
+  "ingestion": {
+    "documents": [
+      {
+        "source": "project-atlas.pdf",
+        "pages": 2,
+        "latency_ms": 1330.966
+      }
+    ],
+    "images": []
+  },
+  "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0,
+    "error": 0,
+    "average_total_latency_ms": 12062.875
+  },
+  "results": [
+    {
+      "id": "fact-001",
+      "category": "direct_fact",
+      "status": "passed",
+      "selected_textual_sources": [
+        "project-atlas.pdf"
+      ],
+      "selected_image_sources": [],
+      "expected": {
+        "answer_contains": [
+          "Dr. Leena Rao"
+        ],
+        "source_pages": [
+          1
+        ],
+        "should_refuse": false
+      },
+      "score": {
+        "passed": true,
+        "required_contains": {
+          "Dr. Leena Rao": true
+        },
+        "required_excludes": {},
+        "expected_refusal": false,
+        "observed_refusal": false
+      },
+      "turns": [
+        {
+          "query": "Who approved Project Atlas?",
+          "answer": "According to the evidence, Dr. Leena Rao approved Project Atlas on 8 January 2026.",
+          "task": "analysis",
+          "retrieved_evidence": [
+            "SOURCE: project-atlas.pdf\nEVIDENCE: textual\nPhase 00 baseline fixture\nPage 1\n Project Atlas - Approval Brief\nExecutive facts\nProject Atlas was approved by Dr. Leena Rao on 8 January 2026.\nThe approved budget is USD 2.4 million. Work begins on 12 January 2026 at the primary site in Pune,\nIndia.\nThe program objective is to deploy a locally operated document intelligence service for regulated\nengineering teams.",
+            "SOURCE: project-atlas.pdf\nEVIDENCE: textual\nPhase 00 baseline fixture\nPage 2\n Project Atlas - Delivery Plan\nMilestones\nPrototype completion: 31 March 2026. Pilot completion: 30 June 2026. Formal review: 15 September\n2026.\nThe current health indicator is green. The primary recorded risk is delayed supply of GPU hardware.\nThe mitigation is to reserve cloud capacity for evaluation workloads while keeping production data local."
+          ],
+          "classification_latency_ms": 6983.042,
+          "retrieval_latency_ms": 0.005,
+          "generation_latency_ms": 5079.731,
+          "total_latency_ms": 12062.875,
+          "spans": [
+            {
+              "name": "classification",
+              "duration_ms": 6983.042
+            },
+            {
+              "name": "selected_text_retrieval",
+              "duration_ms": 0.005
+            },
+            {
+              "name": "generation",
+              "duration_ms": 5079.731
+            }
+          ]
+        }
+      ],
+      "final_answer": "According to the evidence, Dr. Leena Rao approved Project Atlas on 8 January 2026.",
+      "error": null
+    }
+  ]
+}

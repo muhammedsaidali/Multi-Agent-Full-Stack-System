@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-08-13T12:09:08.282655+00:00",
+  "finished_at": "2026-08-13T12:09:29.333374+00:00",
+  "environment": {
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "text_model": "fast-llama",
+    "embedding_model": "nomic-embed-text:v1.5",
+    "vision_model": "moondream:latest"
+  },
+  "dataset": "baseline\\questions.jsonl",
+  "ingestion": {
+    "documents": [],
+    "images": [
+      {
+        "source": "office-desk.png",
+        "description": "\nThe image features a wooden desk with various objects on it, including a blue notebook open to a page, a red mug filled with coffee, and a green plant in a pot next to the mug. The scene is set against a backdrop of a window that allows natural light to illuminate the space.",
+        "latency_ms": 3821.41
+      }
+    ]
+  },
+  "summary": {
+    "cases": 1,
+    "passed": 0,
+    "failed": 1,
+    "error": 0,
+    "average_total_latency_ms": 17208.219
+  },
+  "results": [
+    {
+      "id": "visual-001",
+      "category": "visual",
+      "status": "failed",
+      "selected_textual_sources": [],
+      "selected_image_sources": [
+        "office-desk.png"
+      ],
+      "expected": {
+        "answer_contains": [
+          "mug",
+          "notebook",
+          "pen",
+          "plant"
+        ],
+        "source_pages": [],
+        "should_refuse": false
+      },
+      "score": {
+        "passed": false,
+        "required_contains": {
+          "mug": true,
+          "notebook": true,
+          "pen": false,
+          "plant": true
+        },
+        "required_excludes": {},
+        "expected_refusal": false,
+        "observed_refusal": false
+      },
+      "turns": [
+        {
+          "query": "List the main objects visible on the desk.",
+          "answer": "Based on the visual evidence provided, the main objects visible on the desk are:\n\n1. A blue notebook\n2. A red mug filled with coffee\n3. A green plant in a pot\n\nThese three objects are clearly visible and prominent in the image, suggesting that they are the primary focus of the scene.\n\nReasoning:\n\n* The image is focused on the desk, which suggests that the objects on it are the main subject.\n* The blue notebook is open to a page, indicating that it is being used for writing or note-taking. This implies that it is an important object in the scene.\n* The red mug filled with coffee is also prominent, suggesting that the person using the desk is likely to be consuming caffeine.\n* The green plant in a pot adds a touch of natural beauty to the scene and suggests that the person using the desk values relaxation and well-being.\n\nOverall, these three objects are the most visible and attention-grabbing elements in the image, making them the main objects on the desk.",
+          "task": "exploration",
+          "retrieved_evidence": [
+            "SOURCE: office-desk.png\nEVIDENCE: visual\n\nThe image features a wooden desk with various objects on it, including a blue notebook open to a page, a red mug filled with coffee, and a green plant in a pot next to the mug. The scene is set against a backdrop of a window that allows natural light to illuminate the space."
+          ],
+          "classification_latency_ms": 605.564,
+          "retrieval_latency_ms": 0.0,
+          "generation_latency_ms": 16602.554,
+          "total_latency_ms": 17208.219,
+          "spans": [
+            {
+              "name": "classification",
+              "duration_ms": 605.564
+            },
+            {
+              "name": "generation",
+              "duration_ms": 16602.554
+            }
+          ]
+        }
+      ],
+      "final_answer": "Based on the visual evidence provided, the main objects visible on the desk are:\n\n1. A blue notebook\n2. A red mug filled with coffee\n3. A green plant in a pot\n\nThese three objects are clearly visible and prominent in the image, suggesting that they are the primary focus of the scene.\n\nReasoning:\n\n* The image is focused on the desk, which suggests that the objects on it are the main subject.\n* The blue notebook is open to a page, indicating that it is being used for writing or note-taking. This implies that it is an important object in the scene.\n* The red mug filled with coffee is also prominent, suggesting that the person using the desk is likely to be consuming caffeine.\n* The green plant in a pot adds a touch of natural beauty to the scene and suggests that the person using the desk values relaxation and well-being.\n\nOverall, these three objects are the most visible and attention-grabbing elements in the image, making them the main objects on the desk.",
+      "error": null
+    }
+  ]
+}
