@@ -1,0 +1,10 @@
+FROM llama3.2:3b
+
+# Increase context from 2k to 8k (Llama 3.2 can handle 128k, but 8k fits perfectly in 4GB)
+PARAMETER num_ctx 8192
+
+# Force 100% of layers to GPU (Llama 3.2 has about 28 layers)
+PARAMETER num_gpu 100
+
+# Optional: Keep the model in memory for 60 mins
+PARAMETER stop "User:"
