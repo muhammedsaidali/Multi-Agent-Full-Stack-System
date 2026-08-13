@@ -432,7 +432,7 @@ def main() -> int:
         return 0
 
     sys.path.insert(0, str(ROOT))
-    import advanced_engine as engine
+    from legacy import advanced_engine as engine
 
     configure_runner_model_timeouts(engine, args.model_timeout_seconds)
     started_at = datetime.now(UTC)

@@ -36,7 +36,7 @@ Create and activate the local environment, then run all labelled cases:
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r legacy/requirements.txt
 python scripts/run_baseline.py
 ```
 
