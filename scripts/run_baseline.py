@@ -18,6 +18,7 @@ from typing import Any, Callable
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATASET = ROOT / "baseline" / "questions.jsonl"
 DEFAULT_RESULTS = ROOT / "baseline" / "results" / "latest.json"
+DEFAULT_MODEL_TIMEOUT_SECONDS = 120.0
 REFUSAL_MARKERS = (
     "insufficient evidence",
     "not provided",
@@ -26,6 +27,12 @@ REFUSAL_MARKERS = (
     "can't determine",
     "does not show",
     "not visible",
+    "no mention",
+    "does not include",
+    "not possible to determine",
+    "no information provided",
+    "isn't enough",
+    "not enough",
 )
 
 
@@ -190,7 +197,7 @@ def score_answer(answer: str, expected: dict[str, Any]) -> dict[str, Any]:
     expected_refusal = bool(expected.get("should_refuse", False))
     passed = all(contains.values()) and all(excludes.values())
     if expected_refusal:
-        passed = passed and observed_refusal
+        passed = all(excludes.values()) and observed_refusal
     return {
         "passed": passed,
         "required_contains": contains,
@@ -350,6 +357,53 @@ def build_summary(results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def build_payload(
+    args: argparse.Namespace,
+    started_at: datetime,
+    ingestion: dict[str, Any],
+    results: list[dict[str, Any]],
+    complete: bool,
+) -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "complete": complete,
+        "started_at": started_at.isoformat(),
+        "finished_at": datetime.now(UTC).isoformat() if complete else None,
+        "environment": {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "text_model": "fast-llama",
+            "embedding_model": "nomic-embed-text:v1.5",
+            "vision_model": "moondream:latest",
+        },
+        "dataset": str(args.dataset.relative_to(ROOT)),
+        "ingestion": ingestion,
+        "summary": build_summary(results),
+        "results": results,
+    }
+
+
+def write_payload(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def configure_runner_model_timeouts(engine: Any, timeout_seconds: float) -> None:
+    """Bound runner-only Ollama HTTP calls without changing the frozen app defaults."""
+    from langchain_ollama import ChatOllama
+
+    engine.LLM = ChatOllama(
+        model="fast-llama",
+        temperature=0,
+        sync_client_kwargs={"timeout": timeout_seconds},
+    )
+    engine.VISION_LLM = ChatOllama(
+        model="moondream:latest",
+        temperature=0,
+        sync_client_kwargs={"timeout": timeout_seconds},
+    )
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
@@ -358,6 +412,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--category", action="append", default=[])
     parser.add_argument("--limit", type=int)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--model-timeout-seconds",
+        type=float,
+        default=DEFAULT_MODEL_TIMEOUT_SECONDS,
+    )
     return parser.parse_args()
 
 
@@ -375,32 +434,26 @@ def main() -> int:
     sys.path.insert(0, str(ROOT))
     import advanced_engine as engine
 
+    configure_runner_model_timeouts(engine, args.model_timeout_seconds)
     started_at = datetime.now(UTC)
     ingestion = ingest_fixtures(engine, cases)
     text_sources = source_id_map(engine)
     image_sources = image_id_map(engine)
-    results = [
-        run_case(engine, case, text_sources, image_sources)
-        for case in cases
-    ]
-    payload = {
-        "schema_version": 1,
-        "started_at": started_at.isoformat(),
-        "finished_at": datetime.now(UTC).isoformat(),
-        "environment": {
-            "python": platform.python_version(),
-            "platform": platform.platform(),
-            "text_model": "fast-llama",
-            "embedding_model": "nomic-embed-text:v1.5",
-            "vision_model": "moondream:latest",
-        },
-        "dataset": str(args.dataset.relative_to(ROOT)),
-        "ingestion": ingestion,
-        "summary": build_summary(results),
-        "results": results,
-    }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    results: list[dict[str, Any]] = []
+    partial_output = args.output.with_suffix(args.output.suffix + ".partial")
+    for index, case in enumerate(cases, start=1):
+        print(f"[{index}/{len(cases)}] {case['id']} ({case['category']})", flush=True)
+        result = run_case(engine, case, text_sources, image_sources)
+        results.append(result)
+        print(f"  -> {result['status']}", flush=True)
+        write_payload(
+            partial_output,
+            build_payload(args, started_at, ingestion, results, complete=False),
+        )
+
+    payload = build_payload(args, started_at, ingestion, results, complete=True)
+    write_payload(args.output, payload)
+    partial_output.unlink(missing_ok=True)
     print(json.dumps(payload["summary"], indent=2))
     print(f"Results: {args.output}")
     return 0

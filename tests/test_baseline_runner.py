@@ -3,7 +3,9 @@ from __future__ import annotations
 import importlib.util
 import sys
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,6 +68,28 @@ class BaselineRunnerTests(unittest.TestCase):
         )
         self.assertTrue(score["passed"])
 
+    def test_score_refusal_when_evidence_has_no_mention(self) -> None:
+        score = RUNNER.score_answer(
+            "There is no mention of a phone number, and the document does not include contact information.",
+            {"answer_contains": ["not provided"], "should_refuse": True},
+        )
+        self.assertTrue(score["passed"])
+        self.assertFalse(score["required_contains"]["not provided"])
+
+    def test_score_refusal_with_no_information_wording(self) -> None:
+        score = RUNNER.score_answer(
+            "There is no information provided about Aurora's revenue.",
+            {"answer_contains": ["not provided"], "should_refuse": True},
+        )
+        self.assertTrue(score["passed"])
+
+    def test_score_refusal_with_not_possible_wording(self) -> None:
+        score = RUNNER.score_answer(
+            "It is not possible to determine the notebook brand with certainty.",
+            {"answer_contains": ["not visible"], "should_refuse": True},
+        )
+        self.assertTrue(score["passed"])
+
     def test_score_excluded_text(self) -> None:
         score = RUNNER.score_answer(
             "Security is AMBER and Priya Nair owns remediation.",
@@ -97,6 +121,25 @@ class BaselineRunnerTests(unittest.TestCase):
         self.assertEqual(summary["failed"], 1)
         self.assertEqual(summary["error"], 1)
         self.assertEqual(summary["average_total_latency_ms"], 20.0)
+
+    def test_partial_payload_is_marked_incomplete(self) -> None:
+        args = SimpleNamespace(dataset=ROOT / "baseline" / "questions.jsonl")
+        payload = RUNNER.build_payload(
+            args,
+            datetime(2026, 8, 13, tzinfo=UTC),
+            {"documents": [], "images": []},
+            [],
+            complete=False,
+        )
+        self.assertFalse(payload["complete"])
+        self.assertIsNone(payload["finished_at"])
+        self.assertEqual(payload["summary"]["cases"], 0)
+
+    def test_runner_model_timeouts_are_bounded(self) -> None:
+        engine = SimpleNamespace(LLM=None, VISION_LLM=None)
+        RUNNER.configure_runner_model_timeouts(engine, 42.0)
+        self.assertEqual(engine.LLM.sync_client_kwargs["timeout"], 42.0)
+        self.assertEqual(engine.VISION_LLM.sync_client_kwargs["timeout"], 42.0)
 
     def test_instrumentation_captures_and_restores_engine(self) -> None:
         class FakeEngine:
