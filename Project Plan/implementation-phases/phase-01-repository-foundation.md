@@ -1,6 +1,6 @@
 # Phase 01 - Repository Foundation
 
-Status: `Not started`  
+Status: `In progress`
 Branch: `phase-01/repository-foundation`  
 Depends on: Phase 00 complete
 
