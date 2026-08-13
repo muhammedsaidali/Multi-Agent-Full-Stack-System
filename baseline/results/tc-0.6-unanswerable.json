@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-08-13T12:18:16.905616+00:00",
+  "finished_at": "2026-08-13T12:18:24.561767+00:00",
+  "environment": {
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "text_model": "fast-llama",
+    "embedding_model": "nomic-embed-text:v1.5",
+    "vision_model": "moondream:latest"
+  },
+  "dataset": "baseline\\questions.jsonl",
+  "ingestion": {
+    "documents": [
+      {
+        "source": "project-atlas.pdf",
+        "pages": 2,
+        "latency_ms": 495.9
+      }
+    ],
+    "images": []
+  },
+  "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0,
+    "error": 0,
+    "average_total_latency_ms": 7144.13
+  },
+  "results": [
+    {
+      "id": "unanswerable-001",
+      "category": "unanswerable",
+      "status": "passed",
+      "selected_textual_sources": [
+        "project-atlas.pdf"
+      ],
+      "selected_image_sources": [],
+      "expected": {
+        "answer_contains": [
+          "not provided"
+        ],
+        "source_pages": [],
+        "should_refuse": true
+      },
+      "score": {
+        "passed": true,
+        "required_contains": {
+          "not provided": false
+        },
+        "required_excludes": {},
+        "expected_refusal": true,
+        "observed_refusal": true
+      },
+      "turns": [
+        {
+          "query": "What is Dr. Leena Rao's phone number?",
+          "answer": "There is no mention of Dr. Leena Rao's phone number in the provided evidence (project-atlas.pdf). The document only provides information about the project, its objectives, budget, and timeline, but does not include personal contact information such as phone numbers.",
+          "task": "analysis",
+          "retrieved_evidence": [
+            "SOURCE: project-atlas.pdf\nEVIDENCE: textual\nPhase 00 baseline fixture\nPage 1\n Project Atlas - Approval Brief\nExecutive facts\nProject Atlas was approved by Dr. Leena Rao on 8 January 2026.\nThe approved budget is USD 2.4 million. Work begins on 12 January 2026 at the primary site in Pune,\nIndia.\nThe program objective is to deploy a locally operated document intelligence service for regulated\nengineering teams.",
+            "SOURCE: project-atlas.pdf\nEVIDENCE: textual\nPhase 00 baseline fixture\nPage 2\n Project Atlas - Delivery Plan\nMilestones\nPrototype completion: 31 March 2026. Pilot completion: 30 June 2026. Formal review: 15 September\n2026.\nThe current health indicator is green. The primary recorded risk is delayed supply of GPU hardware.\nThe mitigation is to reserve cloud capacity for evaluation workloads while keeping production data local."
+          ],
+          "classification_latency_ms": 1753.288,
+          "retrieval_latency_ms": 0.006,
+          "generation_latency_ms": 5390.731,
+          "total_latency_ms": 7144.13,
+          "spans": [
+            {
+              "name": "classification",
+              "duration_ms": 1753.288
+            },
+            {
+              "name": "selected_text_retrieval",
+              "duration_ms": 0.006
+            },
+            {
+              "name": "generation",
+              "duration_ms": 5390.731
+            }
+          ]
+        }
+      ],
+      "final_answer": "There is no mention of Dr. Leena Rao's phone number in the provided evidence (project-atlas.pdf). The document only provides information about the project, its objectives, budget, and timeline, but does not include personal contact information such as phone numbers.",
+      "error": null
+    }
+  ]
+}

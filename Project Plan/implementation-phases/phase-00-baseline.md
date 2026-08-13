@@ -1,6 +1,6 @@
 # Phase 00 - Baseline
 
-Status: `In progress`  
+Status: `Ready for review`
 Branch: `phase-00/baseline`  
 Depends on: Existing Streamlit prototype
 
@@ -25,6 +25,8 @@ Freeze the prototype and establish reproducible quality and latency measurements
 ## Exit gate
 
 The prototype is tagged, all current capabilities are demonstrated, the dataset and runner are committed, and baseline outputs, latency, and defects are recorded.
+
+Exit-gate evidence: `baseline/results/phase-00-test-report.md` and `baseline/results/full-baseline.json`.
 
 ## Explicitly deferred
 

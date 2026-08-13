@@ -14,3 +14,9 @@ opencv-python
 mediapipe
 beautifulsoup4
 requests
+lxml
+pypdf
+rank-bm25
+langchain-text-splitters
+pillow
+reportlab
