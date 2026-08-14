@@ -1,7 +1,7 @@
 """Provider-neutral contract and injectable model gateway."""
 
 from dataclasses import dataclass
-from typing import Protocol, TypeVar
+from typing import Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
 
@@ -33,6 +33,7 @@ class ModelHealth:
         return self.reachable and not self.missing_models
 
 
+@runtime_checkable
 class ModelProvider(Protocol):
     """Interface implemented by real and deterministic test providers."""
 

@@ -7,7 +7,9 @@ from packages.models.errors import (
     ModelTimeoutError,
     ModelUnavailableError,
 )
+from packages.models.factory import create_model_gateway
 from packages.models.gateway import ModelGateway, ModelHealth, ModelProvider
+from packages.models.ollama_provider import OllamaProvider
 
 __all__ = [
     "ModelConnectionError",
@@ -18,4 +20,6 @@ __all__ = [
     "ModelResponseError",
     "ModelTimeoutError",
     "ModelUnavailableError",
+    "OllamaProvider",
+    "create_model_gateway",
 ]
