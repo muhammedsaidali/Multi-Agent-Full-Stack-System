@@ -1,0 +1,1 @@
+"""Future relational database adapter."""

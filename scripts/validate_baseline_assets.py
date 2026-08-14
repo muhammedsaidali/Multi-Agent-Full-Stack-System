@@ -9,7 +9,6 @@ from pathlib import Path
 from PIL import Image
 from pypdf import PdfReader
 
-
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "baseline"
 QUESTIONS = BASELINE / "questions.jsonl"
@@ -42,7 +41,9 @@ def load_cases() -> list[dict[str, object]]:
 def validate_dataset(cases: list[dict[str, object]]) -> None:
     ids = [str(case["id"]) for case in cases]
     assert len(ids) == len(set(ids)), "Question IDs must be unique"
-    assert len(cases) == sum(MINIMUM_COUNTS.values()), "Dataset must contain exactly the required 50 baseline cases"
+    assert len(cases) == sum(MINIMUM_COUNTS.values()), (
+        "Dataset must contain exactly the required 50 baseline cases"
+    )
 
     counts = Counter(str(case["category"]) for case in cases)
     assert counts == Counter(MINIMUM_COUNTS), f"Unexpected category counts: {counts}"

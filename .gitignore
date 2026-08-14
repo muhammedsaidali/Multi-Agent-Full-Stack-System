@@ -2,10 +2,20 @@
 __pycache__/
 *.py[cod]
 *.pyo
+*.egg-info/
+.cache/
+.coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Virtual environments
 venv/
 .venv/
+
+# Node.js
+node_modules/
+*.tsbuildinfo
 
 # OS files
 .DS_Store

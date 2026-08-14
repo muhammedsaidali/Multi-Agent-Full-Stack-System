@@ -1,149 +1,85 @@
-# Agentic Multimodal Hybrid RAG System
+# Multi-Agent Full-Stack System
 
-An **Agentic AI system** that performs **multimodal reasoning** over **PDF documents, images, and web content** using a **Hybrid Retrieval-Augmented Generation (RAG)** architecture with **explicit evidence selection**.
+This repository is being rebuilt phase by phase from the frozen Agentic Multimodal Hybrid RAG prototype into the modular full-stack system defined in `Project Plan/Technical Project Plan.pdf`.
 
-This project focuses on **applied AI system design** — not just model training — and demonstrates how to build **reliable, explainable, and controllable LLM-based systems**.
+## Repository areas
 
----
+- `apps/`: future API, worker, and web entry points.
+- `packages/`: shared domain, storage, ingestion, retrieval, model, agent, and observability packages.
+- `tests/`: unit, integration, end-to-end, evaluation, and security tests.
+- `evaluations/`: labelled datasets and quality-evaluation workflows.
+- `infrastructure/`: deployment, container, and database-migration assets.
+- `scripts/`: repository automation and repeatable utilities.
+- `legacy/`: the frozen Phase 00 Streamlit prototype.
+- `baseline/`: fixtures, labelled questions, and measured prototype results.
 
-## 🚀 Key Features
+Phase 01 establishes repository structure and quality controls only. Product behavior remains in `legacy/` until later phases replace it.
 
-### Agentic AI Architecture
-- Task-aware reasoning (fact, analysis, summary, comparison, exploration)
-- Explicit user-controlled evidence selection
-- Intelligent fallback to hybrid retrieval when no documents are selected
+## Python setup
 
-### Hybrid Retrieval-Augmented Generation (RAG)
-- Vector-based semantic search using embeddings
-- BM25 keyword-based retrieval
-- Grounded responses with reduced hallucination risk
+Python 3.11 through 3.13 is supported. Runtime and development dependencies are intentionally separated:
 
-### Multimodal Reasoning
-- PDF document understanding
-- Image understanding via vision-to-text conversion
-- Image ↔ document comparison
-- Image ↔ image comparison
-
-### User-Controlled Evidence Selection
-- Select which PDFs to use for reasoning
-- Select which images to include
-- Prevents unintended context mixing and improves explainability
-
-### Interactive UI
-- Built using Streamlit
-- Multi-file PDF and image uploads
-- Evidence preview and checkbox-based selection
-- Chat-style interface for querying the agent
-
----
-
-## 🧠 System Architecture
-
-```text
-User Query
-   ↓
-Task Classification
-   ↓
-Explicit Evidence Selection (PDFs / Images)
-   ↓
-Hybrid Retrieval (Vector + BM25)
-   ↓
-LLM Reasoning
-   ↓
-Grounded Response
-
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-## 🛠️ Tech Stack
-- **Programming Language:** Python
-- **LLMs:** Ollama (local models)
-- **Retrieval:** ChromaDB (in-memory), BM25
-- **Frameworks:** LangChain
-- **Computer Vision:** Vision-to-text reasoning
-- **Web Scraping:** BeautifulSoup
-- **UI:** Streamlit
-- **Version Control:** Git, GitHub
+Contributors install the development extra instead:
 
-## 📂 Project Structure
-```text
-Agentic-Multimodal-Hybrid-RAG/
-│
-├── app.py                 # Streamlit UI
-├── advanced_engine.py     # Agent logic and retrieval engine
-├── requirements.txt
-├── README.md
-└── .gitignore
-```
-## ⚙️ Setup Instructions
-1️⃣ Clone the Repository
-```bash
-git clone https://github.com/muhammedsaidali/Agentic-Multimodal-Hybrid-RAG.git
-cd Agentic-Multimodal-Hybrid-RAG
-```
-2️⃣ Create and Activate Virtual Environment
-```bash
-python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # Linux / macOS
-```
-3️⃣ Install Dependencies
-```bash
-pip install -r requirements.txt
-```
-4️⃣ Start Ollama and Prepare Models
-```bash
-ollama pull llama3.2:3b
-ollama pull nomic-embed-text:v1.5
-ollama pull moondream:latest
-ollama create fast-llama -f Modelfile
-ollama list
+```powershell
+python -m pip install -r requirements-dev.txt
 ```
 
-The application uses these exact model names:
+The root `pyproject.toml` is the dependency and Python-tooling source of truth. `legacy/requirements.txt` is retained only as the frozen Phase 00 dependency snapshot.
 
-- Text generation: `fast-llama` (the local model created from `Modelfile`)
-- Embeddings: `nomic-embed-text:v1.5`
-- Vision: `moondream:latest`
+## Python quality checks
 
-On Windows, `start_ollama.bat` starts the local Ollama server with the project's AMD/Vulkan settings. Keep that terminal open while using the application.
-5️⃣ Run the Application
-```bash
-streamlit run app.py
+Run each control independently:
+
+```powershell
+python -m ruff check .
+python -m ruff format --check .
+python -m mypy
+python -m pytest
+python -m pytest --cov --cov-report=term-missing
 ```
 
-## 🧪 Example Use Cases
-- Ask questions over uploaded PDF documents
+Run the complete local hook suite with a writable cache:
 
-- Analyze and compare multiple images
+```powershell
+$env:PRE_COMMIT_HOME = Join-Path (Get-Location) ".cache\pre-commit"
+python -m pre_commit run --all-files
+```
 
-- Compare image content with document content
+The hooks create isolated Python environments, so their interpreter and dependencies do not depend on a global Anaconda or system Python installation.
 
-- Ground LLM responses using explicitly selected evidence
+## Frontend validation setup
 
-- Reduce hallucinations through controlled context
+Phase 01 configures strict TypeScript and ESLint checks without implementing the Next.js application yet. Node.js 22 or newer is required.
 
-## 🧩 Design Decisions
-In-Memory Vector Store
-The vector database is stored entirely in RAM and is cleared when the application stops. This avoids stale state, simplifies experimentation, and ensures reproducible behavior during development and demos.
+```powershell
+npm ci
+npm run lint:frontend
+npm run typecheck:frontend
+```
 
-No Image Embeddings
-Images are converted to structured textual descriptions and reasoned over using LLMs. Image embeddings are intentionally avoided to keep the system explainable and user-controlled.
+## Shared repository tasks
 
-Explicit Evidence Selection
-Users explicitly choose which documents and images the agent is allowed to use, preventing unintended context leakage.
+The cross-platform task runner is the common local and CI interface:
 
-## 📌 Why This Project Matters
-This project demonstrates:
+```powershell
+python scripts/tasks.py --list
+python scripts/tasks.py validate
+```
 
-Real-world AI system design
+Copy `.env.example` to `.env` for local overrides. The template contains local model settings only and no credentials. See `CONTRIBUTING.md` for the phase workflow, test markers, and pull-request requirements.
 
-Practical use of LLMs with RAG
+## Run the legacy prototype
 
-Multimodal reasoning without overengineering
+Follow `legacy/README.md`, then run:
 
-Agentic behavior beyond simple chatbots
-
-Explainability and control — critical for production AI systems
-
-## 📜 License
-This project is intended for educational and demonstration purposes.
+```powershell
+streamlit run legacy/app.py
+```

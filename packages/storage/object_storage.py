@@ -1,0 +1,1 @@
+"""Future object-storage adapter."""

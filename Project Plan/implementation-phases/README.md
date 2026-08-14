@@ -28,7 +28,7 @@ Do not begin the next phase before the current phase is approved and merged.
 | Phase | Work packet | Primary outcome | Status |
 |---:|---|---|---|
 | 00 | [Baseline](phase-00-baseline.md) | Frozen, measurable prototype | Complete |
-| 01 | [Repository foundation](phase-01-repository-foundation.md) | Modular monorepo and quality controls | Not started |
+| 01 | [Repository foundation](phase-01-repository-foundation.md) | Modular monorepo and quality controls | Ready for review |
 | 02 | [Configuration and model gateway](phase-02-configuration-model-gateway.md) | Mockable, configured model access | Not started |
 | 03 | [PostgreSQL persistence](phase-03-postgresql-persistence.md) | Durable, tenant-owned domain state | Not started |
 | 04 | [Object storage](phase-04-object-storage.md) | Secure, persistent file handling | Not started |
