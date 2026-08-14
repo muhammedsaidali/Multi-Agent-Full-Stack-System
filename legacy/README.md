@@ -88,7 +88,7 @@ venv\Scripts\activate        # Windows
 ```
 3️⃣ Install Dependencies
 ```bash
-pip install -r legacy/requirements.txt
+pip install -r requirements.txt
 ```
 4️⃣ Start Ollama and Prepare Models
 ```bash

@@ -15,6 +15,46 @@ This repository is being rebuilt phase by phase from the frozen Agentic Multimod
 
 Phase 01 establishes repository structure and quality controls only. Product behavior remains in `legacy/` until later phases replace it.
 
+## Python setup
+
+Python 3.11 through 3.13 is supported. Runtime and development dependencies are intentionally separated:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Contributors install the development extra instead:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+```
+
+The root `pyproject.toml` is the dependency and Python-tooling source of truth. `legacy/requirements.txt` is retained only as the frozen Phase 00 dependency snapshot.
+
+## Python quality checks
+
+Run each control independently:
+
+```powershell
+python -m ruff check .
+python -m ruff format --check .
+python -m mypy
+python -m pytest
+python -m pytest --cov --cov-report=term-missing
+```
+
+Run the complete local hook suite with a writable cache:
+
+```powershell
+$env:PRE_COMMIT_HOME = Join-Path (Get-Location) ".cache\pre-commit"
+python -m pre_commit run --all-files
+```
+
+The hooks create isolated Python environments, so their interpreter and dependencies do not depend on a global Anaconda or system Python installation.
+
 ## Run the legacy prototype
 
 Follow `legacy/README.md`, then run:

@@ -1,0 +1,33 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint
+        entry: python -m ruff check --fix --force-exclude
+        language: python
+        additional_dependencies: ["ruff>=0.11,<1"]
+        types: [python]
+      - id: ruff-format
+        name: Ruff format
+        entry: python -m ruff format --force-exclude
+        language: python
+        additional_dependencies: ["ruff>=0.11,<1"]
+        types: [python]
+      - id: mypy
+        name: MyPy strict type check
+        entry: python -m mypy
+        language: python
+        additional_dependencies: ["mypy>=1.15,<2"]
+        pass_filenames: false
+        types: [python]
+      - id: pytest
+        name: Pytest fast suite
+        entry: python -m pytest -m "not slow and not e2e and not evaluation"
+        language: python
+        additional_dependencies:
+          - "langchain-ollama>=1,<2"
+          - "pillow>=11,<13"
+          - "pypdf>=5,<7"
+          - "pytest>=8,<10"
+        pass_filenames: false
+        types: [python]

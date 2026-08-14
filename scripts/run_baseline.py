@@ -8,12 +8,12 @@ import platform
 import re
 import sys
 import time
+from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
-
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATASET = ROOT / "baseline" / "questions.jsonl"
@@ -292,12 +292,7 @@ def ingest_fixtures(engine: Any, cases: list[dict[str, Any]]) -> dict[str, Any]:
 
     engine.wipe_all_memory()
     pdf_paths = sorted(
-        {
-            ROOT / source
-            for case in cases
-            for source in case["sources"]
-            if source.endswith(".pdf")
-        }
+        {ROOT / source for case in cases for source in case["sources"] if source.endswith(".pdf")}
     )
     image_paths = sorted(
         {
@@ -343,11 +338,7 @@ def build_summary(results: list[dict[str, Any]]) -> dict[str, Any]:
     statuses: dict[str, int] = {"passed": 0, "failed": 0, "error": 0}
     for result in results:
         statuses[result["status"]] += 1
-    latencies = [
-        turn["total_latency_ms"]
-        for result in results
-        for turn in result["turns"]
-    ]
+    latencies = [turn["total_latency_ms"] for result in results for turn in result["turns"]]
     return {
         "cases": len(results),
         **statuses,

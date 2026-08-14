@@ -6,7 +6,7 @@ import unittest
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
-
+from typing import ClassVar
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -143,7 +143,7 @@ class BaselineRunnerTests(unittest.TestCase):
 
     def test_instrumentation_captures_and_restores_engine(self) -> None:
         class FakeEngine:
-            visual_memory = []
+            visual_memory: ClassVar[list[object]] = []
 
             def classify_task(self, query: str) -> str:
                 return "fact"
@@ -167,9 +167,7 @@ class BaselineRunnerTests(unittest.TestCase):
                 selected_image_ids: list[str],
             ) -> str:
                 task = self.classify_task(query)
-                context = "\n".join(
-                    self.retrieve_textual_from_ids(selected_textual_ids)
-                )
+                context = "\n".join(self.retrieve_textual_from_ids(selected_textual_ids))
                 return self.generate_answer(context, query, task)
 
         engine = FakeEngine()
