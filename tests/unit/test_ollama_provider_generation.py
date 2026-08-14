@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 import pytest
 from ollama import ChatResponse, EmbedResponse, ListResponse, Message
@@ -24,6 +25,7 @@ class FakeOllamaClient:
     chat_calls: list[tuple[str, Sequence[Message], Mapping[str, object] | None]] = field(
         default_factory=list
     )
+    chat_formats: list[Mapping[str, Any] | None] = field(default_factory=list)
     embed_calls: list[tuple[str, str, Mapping[str, object] | None]] = field(default_factory=list)
 
     def list(self) -> ListResponse:
@@ -34,9 +36,11 @@ class FakeOllamaClient:
         model: str,
         messages: Sequence[Message],
         *,
+        format: Mapping[str, Any] | None = None,
         options: Mapping[str, object] | None = None,
     ) -> ChatResponse:
         self.chat_calls.append((model, messages, options))
+        self.chat_formats.append(format)
         return self.chat_response
 
     def embed(
