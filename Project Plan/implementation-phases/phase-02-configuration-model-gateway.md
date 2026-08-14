@@ -1,6 +1,6 @@
 # Phase 02 - Configuration and Model Gateway
 
-Status: `Not started`  
+Status: `Ready for review`
 Branch: `phase-02/configuration-model-gateway`  
 Depends on: Phase 01 complete
 
@@ -26,6 +26,8 @@ All model access is configured, typed, health-checked, retry-bounded, and mockab
 ## Exit gate
 
 Every model interaction goes through the gateway; application modules instantiate neither `ChatOllama` nor `OllamaEmbeddings`.
+
+Local and live acceptance evidence is recorded in [phase-02-test-report.md](phase-02-test-report.md). Hosted CI remains pending until the pull request is opened.
 
 ## Explicitly deferred
 

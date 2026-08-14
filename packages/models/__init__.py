@@ -1,1 +1,25 @@
-"""Model access components; implementation is deferred."""
+"""Provider-neutral model gateway components."""
+
+from packages.models.errors import (
+    ModelConnectionError,
+    ModelGatewayError,
+    ModelResponseError,
+    ModelTimeoutError,
+    ModelUnavailableError,
+)
+from packages.models.factory import create_model_gateway
+from packages.models.gateway import ModelGateway, ModelHealth, ModelProvider
+from packages.models.ollama_provider import OllamaProvider
+
+__all__ = [
+    "ModelConnectionError",
+    "ModelGateway",
+    "ModelGatewayError",
+    "ModelHealth",
+    "ModelProvider",
+    "ModelResponseError",
+    "ModelTimeoutError",
+    "ModelUnavailableError",
+    "OllamaProvider",
+    "create_model_gateway",
+]

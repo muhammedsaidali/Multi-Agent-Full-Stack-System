@@ -13,7 +13,7 @@ This repository is being rebuilt phase by phase from the frozen Agentic Multimod
 - `legacy/`: the frozen Phase 00 Streamlit prototype.
 - `baseline/`: fixtures, labelled questions, and measured prototype results.
 
-Phase 01 establishes repository structure and quality controls only. Product behavior remains in `legacy/` until later phases replace it.
+Phase 01 established the repository structure and quality controls. Phase 02 adds typed configuration and a provider-neutral model gateway; product behavior remains in `legacy/` until later phases replace it.
 
 ## Python setup
 
@@ -75,6 +75,12 @@ python scripts/tasks.py validate
 ```
 
 Copy `.env.example` to `.env` for local overrides. The template contains local model settings only and no credentials. See `CONTRIBUTING.md` for the phase workflow, test markers, and pull-request requirements.
+
+## Model gateway
+
+Application code obtains model access through `packages.models.create_model_gateway()` or the lazy API dependency in `apps/api/dependencies.py`. Direct Ollama or LangChain model-client construction outside `packages/models/ollama_provider.py` is prohibited and checked by the test suite.
+
+See `packages/models/README.md` for configuration, operations, retry behavior, controlled errors, and deterministic provider injection.
 
 ## Run the legacy prototype
 

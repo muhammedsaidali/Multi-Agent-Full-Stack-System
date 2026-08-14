@@ -17,7 +17,12 @@ repos:
         name: MyPy strict type check
         entry: python -m mypy
         language: python
-        additional_dependencies: ["mypy>=1.15,<2"]
+        additional_dependencies:
+          - "httpx>=0.27,<1"
+          - "mypy>=1.15,<2"
+          - "ollama>=0.6,<1"
+          - "pydantic>=2.10,<3"
+          - "pydantic-settings>=2.8,<3"
         pass_filenames: false
         types: [python]
       - id: pytest
@@ -25,8 +30,12 @@ repos:
         entry: python -m pytest -m "not slow and not e2e and not evaluation"
         language: python
         additional_dependencies:
+          - "httpx>=0.27,<1"
           - "langchain-ollama>=1,<2"
+          - "ollama>=0.6,<1"
           - "pillow>=11,<13"
+          - "pydantic>=2.10,<3"
+          - "pydantic-settings>=2.8,<3"
           - "pypdf>=5,<7"
           - "pytest>=8,<10"
         pass_filenames: false
