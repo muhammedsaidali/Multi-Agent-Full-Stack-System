@@ -92,6 +92,16 @@ class RepositoryLayoutTests(unittest.TestCase):
         self.assertFalse((ROOT / "app.py").exists())
         self.assertFalse((ROOT / "advanced_engine.py").exists())
 
+    def test_frontend_validation_files_exist(self) -> None:
+        required = (
+            "package.json",
+            "tsconfig.json",
+            "eslint.config.mjs",
+            "apps/web/types/foundation.ts",
+        )
+        missing = [path for path in required if not (ROOT / path).is_file()]
+        self.assertEqual(missing, [])
+
 
 if __name__ == "__main__":
     unittest.main()

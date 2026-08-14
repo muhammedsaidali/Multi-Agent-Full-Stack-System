@@ -55,6 +55,16 @@ python -m pre_commit run --all-files
 
 The hooks create isolated Python environments, so their interpreter and dependencies do not depend on a global Anaconda or system Python installation.
 
+## Frontend validation setup
+
+Phase 01 configures strict TypeScript and ESLint checks without implementing the Next.js application yet. Node.js 22 or newer is required.
+
+```powershell
+npm install
+npm run lint:frontend
+npm run typecheck:frontend
+```
+
 ## Run the legacy prototype
 
 Follow `legacy/README.md`, then run:
