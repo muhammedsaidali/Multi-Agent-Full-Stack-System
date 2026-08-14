@@ -1,6 +1,6 @@
 # Phase 01 - Repository Foundation
 
-Status: `Ready for review`
+Status: `Complete`
 Branch: `phase-01/repository-foundation`  
 Depends on: Phase 00 complete
 
@@ -26,7 +26,7 @@ Create a modular monorepo and enforce quality controls without implementing new 
 
 A clean clone installs and passes linting, formatting, type checking, tests, and frontend validation using documented commands.
 
-Local acceptance evidence is recorded in [phase-01-test-report.md](phase-01-test-report.md). TC-1.7 remains pending until the pull request is opened and its hosted GitHub Actions jobs pass.
+Acceptance evidence is recorded in [phase-01-test-report.md](phase-01-test-report.md). Pull request #2 passed hosted CI and was merged into `main` at `65b30e8`.
 
 ## Explicitly deferred
 
