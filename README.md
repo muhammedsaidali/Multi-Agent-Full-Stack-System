@@ -65,6 +65,17 @@ npm run lint:frontend
 npm run typecheck:frontend
 ```
 
+## Shared repository tasks
+
+The cross-platform task runner is the common local and CI interface:
+
+```powershell
+python scripts/tasks.py --list
+python scripts/tasks.py validate
+```
+
+Copy `.env.example` to `.env` for local overrides. The template contains local model settings only and no credentials. See `CONTRIBUTING.md` for the phase workflow, test markers, and pull-request requirements.
+
 ## Run the legacy prototype
 
 Follow `legacy/README.md`, then run:

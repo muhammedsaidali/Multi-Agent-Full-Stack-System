@@ -31,3 +31,9 @@ repos:
           - "pytest>=8,<10"
         pass_filenames: false
         types: [python]
+      - id: validate-ci
+        name: Validate GitHub Actions configuration
+        entry: python scripts/validate_ci.py
+        language: python
+        pass_filenames: false
+        files: ^\.github/workflows/
