@@ -1,6 +1,6 @@
 # Phase 02 - Configuration and Model Gateway
 
-Status: `Not started`  
+Status: `In progress`
 Branch: `phase-02/configuration-model-gateway`  
 Depends on: Phase 01 complete
 
