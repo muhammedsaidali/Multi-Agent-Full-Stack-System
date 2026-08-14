@@ -17,6 +17,7 @@ dependencies = [
     "langchain-ollama>=1.0,<2",
     "langchain-text-splitters>=1.0,<2",
     "lxml>=5,<7",
+    "ollama>=0.6,<1",
     "pillow>=11,<13",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.8,<3",
