@@ -60,7 +60,7 @@ The hooks create isolated Python environments, so their interpreter and dependen
 Phase 01 configures strict TypeScript and ESLint checks without implementing the Next.js application yet. Node.js 22 or newer is required.
 
 ```powershell
-npm install
+npm ci
 npm run lint:frontend
 npm run typecheck:frontend
 ```

@@ -12,7 +12,7 @@ Use the branch name documented in `Project Plan/implementation-phases/`. Keep co
 python -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements-dev.txt
-npm install
+npm ci
 ```
 
 Copy `.env.example` to `.env` for local overrides. Never commit `.env`, credentials, API keys, tokens, or production data.
