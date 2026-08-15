@@ -1,6 +1,6 @@
 # Phase 03 - PostgreSQL Persistence
 
-Status: `In progress`
+Status: `Complete`
 Branch: `phase-03/persistence`  
 Depends on: Phase 02 complete
 
@@ -24,6 +24,8 @@ Replace global dictionaries with durable, typed, workspace-owned application sta
 ## Exit gate
 
 Users, workspaces, documents, and conversations survive API restarts without cross-workspace results.
+
+Acceptance evidence is recorded in [phase-03-test-report.md](phase-03-test-report.md). Pull request #4 completed all four hosted checks and was merged into `main` at `917e5c5`.
 
 ## Explicitly deferred
 

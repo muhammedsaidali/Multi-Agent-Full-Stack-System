@@ -30,7 +30,7 @@ Do not begin the next phase before the current phase is approved and merged.
 | 00 | [Baseline](phase-00-baseline.md) | Frozen, measurable prototype | Complete |
 | 01 | [Repository foundation](phase-01-repository-foundation.md) | Modular monorepo and quality controls | Complete |
 | 02 | [Configuration and model gateway](phase-02-configuration-model-gateway.md) | Mockable, configured model access | Complete |
-| 03 | [PostgreSQL persistence](phase-03-postgresql-persistence.md) | Durable, tenant-owned domain state | In progress |
+| 03 | [PostgreSQL persistence](phase-03-postgresql-persistence.md) | Durable, tenant-owned domain state | Complete |
 | 04 | [Object storage](phase-04-object-storage.md) | Secure, persistent file handling | Not started |
 | 05 | [Asynchronous ingestion](phase-05-asynchronous-ingestion.md) | Durable, non-blocking ingestion jobs | Not started |
 | 06 | [Document processing](phase-06-document-processing.md) | Page-traceable parsing and chunking | Not started |
