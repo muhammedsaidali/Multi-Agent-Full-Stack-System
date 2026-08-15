@@ -40,6 +40,17 @@ class ProjectConfigurationTests(unittest.TestCase):
         self.assertTrue(any(value.startswith("alembic") for value in dependencies))
         self.assertTrue(any(value.startswith("psycopg[") for value in dependencies))
 
+    def test_object_storage_dependency_and_local_service_are_declared(self) -> None:
+        config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        dependencies = config["project"]["dependencies"]
+        compose = (ROOT / "infrastructure" / "compose.yaml").read_text(encoding="utf-8")
+
+        self.assertTrue(any(value.startswith("minio") for value in dependencies))
+        self.assertIn("minio/minio:RELEASE.2025-09-07T16-13-09Z", compose)
+        self.assertIn("${STORAGE_ACCESS_KEY:?", compose)
+        self.assertIn("${STORAGE_SECRET_KEY:?", compose)
+        self.assertIn('"127.0.0.1:9000:9000"', compose)
+
     def test_frontend_scripts_are_registered(self) -> None:
         package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
         self.assertIn("lint:frontend", package["scripts"])

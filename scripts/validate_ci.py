@@ -16,6 +16,10 @@ def validate_workflow(text: str) -> None:
     assert "permissions:\n  contents: read" in text, "Workflow permissions must be read-only"
     assert "  python:" in text, "Python CI job is required"
     assert "  frontend:" in text, "Frontend CI job is required"
+    assert 'RUN_MINIO_TESTS: "1"' in text, "Live MinIO acceptance is required"
+    assert "minio/minio:RELEASE.2025-09-07T16-13-09Z" in text, (
+        "MinIO CI image must use the reviewed release"
+    )
     action_count = len(ANY_ACTION.findall(text))
     pinned_count = len(PINNED_ACTION.findall(text))
     assert action_count > 0, "Workflow must use at least one action"

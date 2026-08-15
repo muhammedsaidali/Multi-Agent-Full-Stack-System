@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   postgresql:
-    name: PostgreSQL persistence acceptance
+    name: PostgreSQL and MinIO acceptance
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -33,6 +33,11 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://multi_agent@127.0.0.1:5432/multi_agent_test
       RUN_POSTGRES_TESTS: "1"
+      RUN_MINIO_TESTS: "1"
+      STORAGE_ENDPOINT: http://127.0.0.1:9000
+      STORAGE_ACCESS_KEY: phase04-access
+      STORAGE_SECRET_KEY: phase04-secret-key
+      STORAGE_BUCKET: phase04-files
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -46,8 +51,28 @@ jobs:
             requirements*.txt
       - name: Install Python dependencies
         run: python -m pip install -r requirements-dev.txt
+      - name: Start pinned MinIO service
+        run: |
+          docker run --detach --name phase04-minio \
+            --publish 9000:9000 \
+            --env MINIO_ROOT_USER="$STORAGE_ACCESS_KEY" \
+            --env MINIO_ROOT_PASSWORD="$STORAGE_SECRET_KEY" \
+            minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:9000/minio/health/live; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs phase04-minio
+          exit 1
       - name: Run live PostgreSQL acceptance tests
         run: python -m pytest tests/integration/test_postgresql_persistence.py -v
+      - name: Run live object-storage acceptance tests
+        run: python -m pytest tests/integration/test_minio_upload_acceptance.py -v
+      - name: Stop MinIO service
+        if: always()
+        run: docker rm --force phase04-minio
 
   python:
     name: Python ${{ matrix.python-version }}
