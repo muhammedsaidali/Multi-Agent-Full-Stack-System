@@ -9,6 +9,12 @@ from packages.domain.enums import (
     MessageRole,
     WorkspaceRole,
 )
+from packages.domain.exceptions import (
+    DuplicateEntityError,
+    EntityNotFoundError,
+    PersistenceError,
+    WorkspaceAccessError,
+)
 from packages.domain.models import (
     AgentRun,
     AgentStep,
@@ -41,13 +47,17 @@ __all__ = [
     "DocumentPage",
     "DocumentStatus",
     "DocumentVersion",
+    "DuplicateEntityError",
+    "EntityNotFoundError",
     "Feedback",
     "IngestionJob",
     "IngestionJobStatus",
     "Message",
     "MessageRole",
+    "PersistenceError",
     "User",
     "Workspace",
+    "WorkspaceAccessError",
     "WorkspaceMember",
     "WorkspaceRole",
 ]
