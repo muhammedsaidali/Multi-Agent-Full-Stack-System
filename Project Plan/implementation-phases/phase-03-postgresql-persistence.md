@@ -1,6 +1,6 @@
 # Phase 03 - PostgreSQL Persistence
 
-Status: `Not started`  
+Status: `In progress`
 Branch: `phase-03/persistence`  
 Depends on: Phase 02 complete
 

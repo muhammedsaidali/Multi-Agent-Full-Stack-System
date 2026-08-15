@@ -1,1 +1,451 @@
-"""Future domain models."""
+"""Typed relational entities for durable, workspace-owned application state."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from uuid import UUID, uuid4
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    func,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from packages.domain.enums import (
+    AgentRunStatus,
+    AgentStepStatus,
+    AssetKind,
+    DocumentStatus,
+    IngestionJobStatus,
+    MessageRole,
+    WorkspaceRole,
+)
+
+NAMING_CONVENTION: dict[str, str] = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+class Base(DeclarativeBase):
+    """Declarative root shared by models and Alembic."""
+
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class UUIDPrimaryKeyMixin:
+    """Use non-sequential public identifiers for every domain entity."""
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+
+
+class TimestampMixin:
+    """Track creation and last update using database-side UTC timestamps."""
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
+class SoftDeleteMixin:
+    """Retain auditable records while excluding them from normal queries."""
+
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One globally unique application identity."""
+
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("char_length(trim(email)) > 0", name="email_not_blank"),
+        CheckConstraint("char_length(trim(display_name)) > 0", name="display_name_not_blank"),
+    )
+
+    email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True)
+    display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class Workspace(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
+    """The tenant boundary for all user-owned application data."""
+
+    __tablename__ = "workspaces"
+    __table_args__ = (
+        CheckConstraint("char_length(trim(name)) > 0", name="name_not_blank"),
+        Index("ix_workspaces_owner_user_id_deleted_at", "owner_user_id", "deleted_at"),
+    )
+
+    owner_user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class WorkspaceMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A user's membership and role inside one workspace."""
+
+    __tablename__ = "workspace_members"
+    __table_args__ = (UniqueConstraint("workspace_id", "user_id"),)
+
+    workspace_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("workspaces.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    role: Mapped[WorkspaceRole] = mapped_column(
+        Enum(WorkspaceRole, name="workspace_role"),
+        nullable=False,
+    )
+
+
+class Document(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
+    """A logical document owned by exactly one workspace."""
+
+    __tablename__ = "documents"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "created_by_user_id"],
+            ["workspace_members.workspace_id", "workspace_members.user_id"],
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        CheckConstraint("char_length(trim(title)) > 0", name="title_not_blank"),
+        CheckConstraint("current_version_number >= 0", name="version_nonnegative"),
+        Index("ix_documents_workspace_id_deleted_at", "workspace_id", "deleted_at"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    created_by_user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    source_filename: Mapped[str | None] = mapped_column(String(500))
+    media_type: Mapped[str | None] = mapped_column(String(255))
+    status: Mapped[DocumentStatus] = mapped_column(
+        Enum(DocumentStatus, name="document_status"),
+        nullable=False,
+        default=DocumentStatus.PENDING,
+    )
+    current_version_number: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class DocumentVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """An immutable source revision of a logical document."""
+
+    __tablename__ = "document_versions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "document_id"],
+            ["documents.workspace_id", "documents.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("document_id", "version_number"),
+        CheckConstraint("version_number > 0", name="version_positive"),
+        CheckConstraint("size_bytes >= 0", name="size_nonnegative"),
+        Index("ix_document_versions_workspace_id_document_id", "workspace_id", "document_id"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    object_key: Mapped[str | None] = mapped_column(String(1024))
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class DocumentPage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One page-level evidence boundary within a document version."""
+
+    __tablename__ = "document_pages"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "document_version_id"],
+            ["document_versions.workspace_id", "document_versions.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("document_version_id", "page_number"),
+        CheckConstraint("page_number > 0", name="page_number_positive"),
+        Index(
+            "ix_document_pages_workspace_id_document_version_id",
+            "workspace_id",
+            "document_version_id",
+        ),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_version_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    page_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    raw_text: Mapped[str | None] = mapped_column(Text)
+    page_metadata: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class Asset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A retained source, page image, figure, table, or derived binary."""
+
+    __tablename__ = "assets"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "document_version_id"],
+            ["document_versions.workspace_id", "document_versions.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "document_page_id"],
+            ["document_pages.workspace_id", "document_pages.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        CheckConstraint("char_length(trim(object_key)) > 0", name="object_key_not_blank"),
+        CheckConstraint("size_bytes >= 0", name="size_nonnegative"),
+        Index("ix_assets_workspace_id_document_version_id", "workspace_id", "document_version_id"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_version_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_page_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
+    kind: Mapped[AssetKind] = mapped_column(Enum(AssetKind, name="asset_kind"), nullable=False)
+    object_key: Mapped[str] = mapped_column(String(1024), nullable=False)
+    media_type: Mapped[str] = mapped_column(String(255), nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class IngestionJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A durable request to process one document."""
+
+    __tablename__ = "ingestion_jobs"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "document_id"],
+            ["documents.workspace_id", "documents.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "requested_by_user_id"],
+            ["workspace_members.workspace_id", "workspace_members.user_id"],
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("attempt_count >= 0", name="attempt_count_nonnegative"),
+        Index("ix_ingestion_jobs_workspace_id_status", "workspace_id", "status"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    requested_by_user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    status: Mapped[IngestionJobStatus] = mapped_column(
+        Enum(IngestionJobStatus, name="ingestion_job_status"),
+        nullable=False,
+        default=IngestionJobStatus.QUEUED,
+    )
+    attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Conversation(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
+    """A durable, workspace-scoped dialogue."""
+
+    __tablename__ = "conversations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "created_by_user_id"],
+            ["workspace_members.workspace_id", "workspace_members.user_id"],
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        CheckConstraint("char_length(trim(title)) > 0", name="title_not_blank"),
+        Index("ix_conversations_workspace_id_deleted_at", "workspace_id", "deleted_at"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    created_by_user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+
+
+class Message(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One ordered message in a conversation."""
+
+    __tablename__ = "messages"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "conversation_id"],
+            ["conversations.workspace_id", "conversations.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("conversation_id", "sequence_number"),
+        CheckConstraint("sequence_number > 0", name="sequence_positive"),
+        CheckConstraint("char_length(trim(content)) > 0", name="content_not_blank"),
+        Index("ix_messages_workspace_id_conversation_id", "workspace_id", "conversation_id"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    conversation_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    role: Mapped[MessageRole] = mapped_column(
+        Enum(MessageRole, name="message_role"), nullable=False
+    )
+    sequence_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    model_name: Mapped[str | None] = mapped_column(String(255))
+
+
+class Citation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Page- and asset-traceable evidence attached to an assistant message."""
+
+    __tablename__ = "citations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "message_id"],
+            ["messages.workspace_id", "messages.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "document_page_id"],
+            ["document_pages.workspace_id", "document_pages.id"],
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "asset_id"],
+            ["assets.workspace_id", "assets.id"],
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint("message_id", "ordinal"),
+        CheckConstraint("ordinal > 0", name="ordinal_positive"),
+        Index("ix_citations_workspace_id_message_id", "workspace_id", "message_id"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    message_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_page_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    asset_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    quoted_text: Mapped[str | None] = mapped_column(Text)
+    locator: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class AgentRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One resumable agent-graph execution."""
+
+    __tablename__ = "agent_runs"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "conversation_id"],
+            ["conversations.workspace_id", "conversations.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "triggered_by_message_id"],
+            ["messages.workspace_id", "messages.id"],
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        CheckConstraint("char_length(trim(graph_version)) > 0", name="graph_version_not_blank"),
+        Index("ix_agent_runs_workspace_id_status", "workspace_id", "status"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    conversation_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    triggered_by_message_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
+    status: Mapped[AgentRunStatus] = mapped_column(
+        Enum(AgentRunStatus, name="agent_run_status"),
+        nullable=False,
+        default=AgentRunStatus.PENDING,
+    )
+    graph_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+
+
+class AgentStep(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One ordered, inspectable step inside an agent run."""
+
+    __tablename__ = "agent_steps"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "agent_run_id"],
+            ["agent_runs.workspace_id", "agent_runs.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("agent_run_id", "sequence_number"),
+        CheckConstraint("sequence_number > 0", name="sequence_positive"),
+        CheckConstraint("char_length(trim(name)) > 0", name="name_not_blank"),
+        Index("ix_agent_steps_workspace_id_agent_run_id", "workspace_id", "agent_run_id"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    agent_run_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    sequence_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    status: Mapped[AgentStepStatus] = mapped_column(
+        Enum(AgentStepStatus, name="agent_step_status"),
+        nullable=False,
+        default=AgentStepStatus.PENDING,
+    )
+    input_payload: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
+    output_payload: Mapped[dict[str, object] | None] = mapped_column(JSON)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+
+
+class Feedback(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One user's rating and optional comment for an answer message."""
+
+    __tablename__ = "feedback"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "message_id"],
+            ["messages.workspace_id", "messages.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "user_id"],
+            ["workspace_members.workspace_id", "workspace_members.user_id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("message_id", "user_id"),
+        CheckConstraint("rating IN (-1, 1)", name="rating_allowed"),
+        Index("ix_feedback_workspace_id_message_id", "workspace_id", "message_id"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    message_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    rating: Mapped[int] = mapped_column(Integer, nullable=False)
+    comment: Mapped[str | None] = mapped_column(Text)
