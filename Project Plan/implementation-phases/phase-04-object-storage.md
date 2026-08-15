@@ -1,6 +1,6 @@
 # Phase 04 - Object Storage and Secure Upload
 
-Status: `Not started`  
+Status: `In progress`
 Branch: `phase-04/file-storage`  
 Depends on: Phase 03 complete
 
