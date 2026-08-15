@@ -19,6 +19,7 @@ from packages.storage.object_storage import (
     StoredObject,
     validate_object_key,
 )
+from packages.storage.upload_service import UploadResult, UploadService
 from packages.storage.upload_validation import (
     FileSignatureMismatchError,
     UnsupportedFileTypeError,
@@ -43,6 +44,8 @@ __all__ = [
     "SignedUrlExpiredError",
     "StoredObject",
     "UnsupportedFileTypeError",
+    "UploadResult",
+    "UploadService",
     "UploadTooLargeError",
     "UploadValidationError",
     "ValidatedUpload",
