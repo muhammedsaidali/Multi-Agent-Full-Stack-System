@@ -1,1 +1,67 @@
-"""Future domain enumerations."""
+"""Stable values persisted by the relational domain model."""
+
+from enum import StrEnum
+
+
+class WorkspaceRole(StrEnum):
+    """A user's authority within one workspace."""
+
+    OWNER = "owner"
+    MEMBER = "member"
+
+
+class DocumentStatus(StrEnum):
+    """The lifecycle of an uploaded document."""
+
+    PENDING = "pending"
+    PROCESSING = "processing"
+    READY = "ready"
+    FAILED = "failed"
+
+
+class AssetKind(StrEnum):
+    """The role of one retained binary asset."""
+
+    SOURCE = "source"
+    PAGE_IMAGE = "page_image"
+    FIGURE = "figure"
+    TABLE = "table"
+    OTHER = "other"
+
+
+class IngestionJobStatus(StrEnum):
+    """The durable state of a document ingestion job."""
+
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+class MessageRole(StrEnum):
+    """The author role of a persisted conversation message."""
+
+    SYSTEM = "system"
+    USER = "user"
+    ASSISTANT = "assistant"
+    TOOL = "tool"
+
+
+class AgentRunStatus(StrEnum):
+    """The lifecycle of one agent graph run."""
+
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class AgentStepStatus(StrEnum):
+    """The lifecycle of one durable step within an agent run."""
+
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    SKIPPED = "skipped"
