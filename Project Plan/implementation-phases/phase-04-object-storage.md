@@ -1,6 +1,6 @@
 # Phase 04 - Object Storage and Secure Upload
 
-Status: `Ready for review`
+Status: `Complete`
 Branch: `phase-04/file-storage`  
 Depends on: Phase 03 complete
 
@@ -25,7 +25,7 @@ Original files are validated, hashed, and stored independently of the applicatio
 
 Uploads are validated, deduplicated, persistent, and safe even when object storage fails.
 
-Acceptance evidence is recorded in [phase-04-test-report.md](phase-04-test-report.md). Pull request #5 completed all four hosted checks and is ready for project-owner review.
+Acceptance evidence is recorded in [phase-04-test-report.md](phase-04-test-report.md). Pull request #5 completed all four hosted checks and was merged into `main` at `e253679`.
 
 ## Explicitly deferred
 
