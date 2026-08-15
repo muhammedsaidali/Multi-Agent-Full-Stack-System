@@ -5,7 +5,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import AnyHttpUrl, Field, StringConstraints, ValidationError
+from pydantic import (
+    AnyHttpUrl,
+    Field,
+    PostgresDsn,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -34,7 +41,7 @@ class ConfigurationError(RuntimeError):
 
 
 class Settings(BaseSettings):
-    """Typed configuration for the application and local model gateway."""
+    """Typed configuration for the application, persistence, and model gateway."""
 
     model_config = SettingsConfigDict(
         case_sensitive=False,
@@ -46,6 +53,12 @@ class Settings(BaseSettings):
 
     app_env: AppEnvironment = AppEnvironment.DEVELOPMENT
     log_level: LogLevel = LogLevel.INFO
+    database_url: PostgresDsn = PostgresDsn(
+        "postgresql+psycopg://multi_agent@127.0.0.1:5432/multi_agent"
+    )
+    database_pool_size: Annotated[int, Field(gt=0)] = 5
+    database_pool_timeout_seconds: Annotated[float, Field(gt=0)] = 30.0
+    database_echo: bool = False
     ollama_base_url: AnyHttpUrl
     ollama_text_model: NonEmptyText
     ollama_vision_model: NonEmptyText
@@ -53,6 +66,15 @@ class Settings(BaseSettings):
     ollama_context_limit: Annotated[int, Field(gt=0)]
     ollama_request_timeout_seconds: Annotated[float, Field(gt=0)]
     ollama_max_retries: Annotated[int, Field(ge=0, le=10)]
+
+    @field_validator("database_url")
+    @classmethod
+    def require_psycopg_driver(cls, value: PostgresDsn) -> PostgresDsn:
+        """Reject URLs that would bypass the installed synchronous driver."""
+
+        if value.scheme != "postgresql+psycopg":
+            raise ValueError("database URL must use the postgresql+psycopg scheme")
+        return value
 
 
 def _configuration_details(error: ValidationError) -> str:

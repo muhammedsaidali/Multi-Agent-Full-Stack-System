@@ -51,6 +51,10 @@ def test_valid_environment_loads_typed_settings(
     values = {
         "APP_ENV": "test",
         "LOG_LEVEL": "DEBUG",
+        "DATABASE_URL": "postgresql+psycopg://app@127.0.0.1:5432/app_test",
+        "DATABASE_POOL_SIZE": "7",
+        "DATABASE_POOL_TIMEOUT_SECONDS": "12.5",
+        "DATABASE_ECHO": "true",
         "OLLAMA_BASE_URL": "http://127.0.0.1:11434",
         "OLLAMA_TEXT_MODEL": "qwen3:8b",
         "OLLAMA_VISION_MODEL": "moondream:latest",
@@ -66,6 +70,10 @@ def test_valid_environment_loads_typed_settings(
 
     assert settings.app_env is AppEnvironment.TEST
     assert settings.log_level is LogLevel.DEBUG
+    assert str(settings.database_url) == ("postgresql+psycopg://app@127.0.0.1:5432/app_test")
+    assert settings.database_pool_size == 7
+    assert settings.database_pool_timeout_seconds == 12.5
+    assert settings.database_echo is True
     assert str(settings.ollama_base_url) == "http://127.0.0.1:11434/"
     assert settings.ollama_text_model == "qwen3:8b"
     assert settings.ollama_vision_model == "moondream:latest"
@@ -78,6 +86,8 @@ def test_valid_environment_loads_typed_settings(
 @pytest.mark.parametrize(
     ("variable", "value"),
     [
+        ("DATABASE_POOL_SIZE", "0"),
+        ("DATABASE_POOL_TIMEOUT_SECONDS", "0"),
         ("OLLAMA_CONTEXT_LIMIT", "0"),
         ("OLLAMA_REQUEST_TIMEOUT_SECONDS", "0"),
         ("OLLAMA_MAX_RETRIES", "11"),
@@ -92,6 +102,7 @@ def test_invalid_numeric_limits_fail_configuration(
     """Unsafe context, timeout, and retry limits are rejected."""
 
     valid_values = {
+        "DATABASE_URL": "postgresql+psycopg://app@127.0.0.1:5432/app_test",
         "OLLAMA_BASE_URL": "http://127.0.0.1:11434",
         "OLLAMA_TEXT_MODEL": "qwen3:8b",
         "OLLAMA_VISION_MODEL": "moondream:latest",
@@ -105,4 +116,36 @@ def test_invalid_numeric_limits_fail_configuration(
         monkeypatch.setenv(name, configured_value)
 
     with pytest.raises(ConfigurationError, match=variable):
+        load_settings(env_file=None)
+
+
+@pytest.mark.parametrize(
+    "database_url",
+    [
+        "sqlite:///local.db",
+        "postgresql://app@127.0.0.1:5432/app_test",
+        "postgresql+asyncpg://app@127.0.0.1:5432/app_test",
+    ],
+)
+def test_non_psycopg_database_url_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+    empty_model_environment: None,
+    database_url: str,
+) -> None:
+    """The persistence boundary cannot silently select another database driver."""
+
+    valid_values = {
+        "DATABASE_URL": database_url,
+        "OLLAMA_BASE_URL": "http://127.0.0.1:11434",
+        "OLLAMA_TEXT_MODEL": "qwen3:8b",
+        "OLLAMA_VISION_MODEL": "moondream:latest",
+        "OLLAMA_EMBEDDING_MODEL": "nomic-embed-text:v1.5",
+        "OLLAMA_CONTEXT_LIMIT": "8192",
+        "OLLAMA_REQUEST_TIMEOUT_SECONDS": "45",
+        "OLLAMA_MAX_RETRIES": "3",
+    }
+    for name, configured_value in valid_values.items():
+        monkeypatch.setenv(name, configured_value)
+
+    with pytest.raises(ConfigurationError, match="DATABASE_URL"):
         load_settings(env_file=None)

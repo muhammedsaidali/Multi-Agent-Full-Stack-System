@@ -33,6 +33,13 @@ class ProjectConfigurationTests(unittest.TestCase):
         self.assertEqual(runtime, "-e .")
         self.assertEqual(development, "-e .[dev]")
 
+    def test_persistence_dependencies_are_declared_directly(self) -> None:
+        config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        dependencies = config["project"]["dependencies"]
+        self.assertTrue(any(value.startswith("sqlalchemy") for value in dependencies))
+        self.assertTrue(any(value.startswith("alembic") for value in dependencies))
+        self.assertTrue(any(value.startswith("psycopg[") for value in dependencies))
+
     def test_frontend_scripts_are_registered(self) -> None:
         package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
         self.assertIn("lint:frontend", package["scripts"])
