@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 import pytest
 from sqlalchemy import create_engine, text
 
-from packages.config import Settings
+from packages.config import PersistenceSettings
 from packages.storage import (
     check_database_health,
     create_database_engine,
@@ -22,7 +22,7 @@ def test_engine_factory_is_lazy_and_uses_configured_pool() -> None:
     """Constructing an engine configures its pool without making a connection."""
 
     settings = cast(
-        Settings,
+        PersistenceSettings,
         SimpleNamespace(
             database_url="postgresql+psycopg://app@database:5432/app",
             database_echo=True,

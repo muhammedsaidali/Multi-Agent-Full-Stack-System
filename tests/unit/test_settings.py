@@ -4,7 +4,13 @@ from collections.abc import Iterator
 
 import pytest
 
-from packages.config import AppEnvironment, ConfigurationError, LogLevel, load_settings
+from packages.config import (
+    AppEnvironment,
+    ConfigurationError,
+    LogLevel,
+    load_persistence_settings,
+    load_settings,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -149,3 +155,19 @@ def test_non_psycopg_database_url_is_rejected(
 
     with pytest.raises(ConfigurationError, match="DATABASE_URL"):
         load_settings(env_file=None)
+
+
+def test_persistence_settings_do_not_require_model_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+    empty_model_environment: None,
+) -> None:
+    """Alembic can validate its connection settings without loading Ollama settings."""
+
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql+psycopg://migration@127.0.0.1:5432/migration_test",
+    )
+
+    settings = load_persistence_settings(env_file=None)
+
+    assert str(settings.database_url).endswith("/migration_test")

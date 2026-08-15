@@ -10,7 +10,7 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
-from packages.config import Settings
+from packages.config import PersistenceSettings
 
 SessionFactory = sessionmaker[Session]
 
@@ -29,7 +29,7 @@ class DatabaseHealth:
         return self.reachable
 
 
-def create_database_engine(settings: Settings) -> Engine:
+def create_database_engine(settings: PersistenceSettings) -> Engine:
     """Build a lazy PostgreSQL engine without opening a connection."""
 
     return create_engine(
