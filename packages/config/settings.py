@@ -9,6 +9,7 @@ from pydantic import (
     AnyHttpUrl,
     Field,
     PostgresDsn,
+    SecretStr,
     StringConstraints,
     ValidationError,
     field_validator,
@@ -82,6 +83,33 @@ class Settings(PersistenceSettings):
     ollama_max_retries: Annotated[int, Field(ge=0, le=10)]
 
 
+class ObjectStorageSettings(BaseSettings):
+    """Object-storage settings loadable without database or model configuration."""
+
+    model_config = SettingsConfigDict(
+        case_sensitive=False,
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    storage_endpoint: AnyHttpUrl = AnyHttpUrl("http://127.0.0.1:9000")
+    storage_access_key: NonEmptyText
+    storage_secret_key: SecretStr
+    storage_bucket: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=3,
+            max_length=63,
+            pattern=r"^[a-z0-9][a-z0-9.-]*[a-z0-9]$",
+        ),
+    ] = "multi-agent-files"
+    storage_signed_url_expiry_seconds: Annotated[int, Field(gt=0, le=86400)] = 900
+    upload_max_bytes: Annotated[int, Field(gt=0)] = 26_214_400
+
+
 def _configuration_details(error: ValidationError) -> str:
     details: list[str] = []
     for item in error.errors(include_url=False):
@@ -109,6 +137,16 @@ def load_persistence_settings(*, env_file: str | Path | None = ".env") -> Persis
     except ValidationError as error:
         details = _configuration_details(error)
         raise ConfigurationError(f"Invalid persistence configuration: {details}") from error
+
+
+def load_object_storage_settings(*, env_file: str | Path | None = ".env") -> ObjectStorageSettings:
+    """Load object-storage settings without unrelated service requirements."""
+
+    try:
+        return ObjectStorageSettings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as error:
+        details = _configuration_details(error)
+        raise ConfigurationError(f"Invalid object-storage configuration: {details}") from error
 
 
 @lru_cache(maxsize=1)
