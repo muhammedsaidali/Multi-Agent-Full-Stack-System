@@ -8,6 +8,7 @@ from packages.storage.database import (
     create_session_factory,
     session_scope,
 )
+from packages.storage.minio_storage import MinioObjectStorage, create_minio_storage
 from packages.storage.object_storage import (
     InMemoryObjectStorage,
     InvalidObjectKeyError,
@@ -36,6 +37,7 @@ __all__ = [
     "FileSignatureMismatchError",
     "InMemoryObjectStorage",
     "InvalidObjectKeyError",
+    "MinioObjectStorage",
     "ObjectNotFoundError",
     "ObjectStorage",
     "ObjectStorageError",
@@ -51,6 +53,7 @@ __all__ = [
     "ValidatedUpload",
     "check_database_health",
     "create_database_engine",
+    "create_minio_storage",
     "create_session_factory",
     "generate_object_key",
     "sanitize_filename",
