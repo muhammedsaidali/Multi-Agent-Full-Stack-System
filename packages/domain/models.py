@@ -31,6 +31,7 @@ from packages.domain.enums import (
     DocumentStatus,
     IngestionJobStatus,
     MessageRole,
+    UploadStatus,
     WorkspaceRole,
 )
 
@@ -172,6 +173,7 @@ class DocumentVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             ondelete="CASCADE",
         ),
         UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("workspace_id", "sha256"),
         UniqueConstraint("document_id", "version_number"),
         CheckConstraint("version_number > 0", name="version_positive"),
         CheckConstraint("size_bytes >= 0", name="size_nonnegative"),
@@ -182,8 +184,15 @@ class DocumentVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     document_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     version_number: Mapped[int] = mapped_column(Integer, nullable=False)
     object_key: Mapped[str | None] = mapped_column(String(1024))
+    original_filename: Mapped[str | None] = mapped_column(String(500))
+    media_type: Mapped[str | None] = mapped_column(String(255))
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    upload_status: Mapped[UploadStatus] = mapped_column(
+        Enum(UploadStatus, name="upload_status"),
+        nullable=False,
+        default=UploadStatus.PENDING,
+    )
 
 
 class DocumentPage(UUIDPrimaryKeyMixin, TimestampMixin, Base):

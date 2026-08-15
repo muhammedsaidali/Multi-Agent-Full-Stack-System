@@ -19,6 +19,17 @@ class DocumentStatus(StrEnum):
     FAILED = "failed"
 
 
+class UploadStatus(StrEnum):
+    """The durable object-storage lifecycle of a document version."""
+
+    PENDING = "pending"
+    UPLOADED = "uploaded"
+    PROCESSING = "processing"
+    READY = "ready"
+    FAILED = "failed"
+    DELETED = "deleted"
+
+
 class AssetKind(StrEnum):
     """The role of one retained binary asset."""
 

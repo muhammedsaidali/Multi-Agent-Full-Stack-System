@@ -74,7 +74,22 @@ python scripts/tasks.py --list
 python scripts/tasks.py validate
 ```
 
-Copy `.env.example` to `.env` for local overrides. The template contains local model settings only and no credentials. See `CONTRIBUTING.md` for the phase workflow, test markers, and pull-request requirements.
+Copy `.env.example` to `.env` for local overrides. The template contains service
+settings and blank credential fields, but no secret values. See `CONTRIBUTING.md`
+for the phase workflow, test markers, and pull-request requirements.
+
+## Local PostgreSQL and object storage
+
+Copy `.env.example` to `.env`, set non-empty `STORAGE_ACCESS_KEY` and
+`STORAGE_SECRET_KEY` values, then start the local services:
+
+```powershell
+docker compose --env-file .env -f infrastructure/compose.yaml up -d
+```
+
+PostgreSQL binds only to `127.0.0.1:5432`. MinIO's S3 endpoint and console bind
+only to `127.0.0.1:9000` and `127.0.0.1:9001`. Application uploads use the
+configured bucket and never depend on the application container's filesystem.
 
 ## Model gateway
 
