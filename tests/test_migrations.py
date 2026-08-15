@@ -39,6 +39,7 @@ def test_initial_upgrade_renders_every_domain_table_and_enum() -> None:
         "message_role",
         "agent_run_status",
         "agent_step_status",
+        "upload_status",
     ):
         assert f"CREATE TYPE {enum_name}" in sql
 
@@ -51,6 +52,17 @@ def test_initial_downgrade_renders_complete_cleanup() -> None:
     for table_name in Base.metadata.tables:
         assert f"DROP TABLE {table_name}" in sql
     assert sql.count("DROP TYPE ") == 7
+
+
+def test_current_head_downgrade_includes_upload_lifecycle_cleanup() -> None:
+    """Phase 04 rollback removes its constraint, columns, and upload enum."""
+
+    sql = run_alembic("downgrade", "head:base", "--sql")
+
+    assert "DROP CONSTRAINT uq_document_versions_workspace_id_sha256" in sql
+    assert "DROP COLUMN upload_status" in sql
+    assert "DROP TYPE upload_status" in sql
+    assert sql.count("DROP TYPE ") == 8
 
 
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:

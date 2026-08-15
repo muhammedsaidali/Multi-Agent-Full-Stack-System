@@ -7,6 +7,7 @@ from packages.domain.enums import (
     DocumentStatus,
     IngestionJobStatus,
     MessageRole,
+    UploadStatus,
     WorkspaceRole,
 )
 from packages.domain.exceptions import (
@@ -55,6 +56,7 @@ __all__ = [
     "Message",
     "MessageRole",
     "PersistenceError",
+    "UploadStatus",
     "User",
     "Workspace",
     "WorkspaceAccessError",
