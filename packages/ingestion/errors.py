@@ -25,5 +25,9 @@ class ArtifactStorageError(TransientIngestionError):
     """A derived page or table asset could not be stored durably."""
 
 
+class SourceStorageError(TransientIngestionError):
+    """An uploaded source could not be downloaded from object storage."""
+
+
 class IngestionCancelled(IngestionError):
     """Internal cooperative stop raised when a durable cancellation is observed."""

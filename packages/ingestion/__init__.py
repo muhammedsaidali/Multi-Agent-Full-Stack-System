@@ -20,6 +20,7 @@ from packages.ingestion.errors import (
     InvalidPdfError,
     OcrProviderError,
     PermanentIngestionError,
+    SourceStorageError,
     TransientIngestionError,
 )
 from packages.ingestion.job_service import (
@@ -52,6 +53,7 @@ from packages.ingestion.pipeline import (
     IngestionPipeline,
     StageContext,
 )
+from packages.ingestion.processing import DocumentProcessingStageHandlers
 from packages.ingestion.queue import (
     InMemoryJobQueue,
     JobQueue,
@@ -70,6 +72,7 @@ __all__ = [
     "DocumentChunker",
     "DocumentParseRequest",
     "DocumentParser",
+    "DocumentProcessingStageHandlers",
     "ExtractedPageImage",
     "ExtractedTable",
     "InMemoryJobQueue",
@@ -102,6 +105,7 @@ __all__ = [
     "QueuedMessage",
     "RenderedPage",
     "SelectiveOcrDocumentParser",
+    "SourceStorageError",
     "StageContext",
     "SubmissionResult",
     "TableExtractor",
