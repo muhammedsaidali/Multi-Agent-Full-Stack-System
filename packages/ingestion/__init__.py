@@ -13,6 +13,11 @@ from packages.ingestion.job_service import (
     IngestionJobService,
     SubmissionResult,
 )
+from packages.ingestion.pipeline import (
+    IngestionOutcome,
+    IngestionPipeline,
+    StageContext,
+)
 from packages.ingestion.queue import (
     InMemoryJobQueue,
     JobQueue,
@@ -29,6 +34,8 @@ __all__ = [
     "IngestionCancelled",
     "IngestionError",
     "IngestionJobService",
+    "IngestionOutcome",
+    "IngestionPipeline",
     "IngestionSourceNotReadyError",
     "JobQueue",
     "PermanentIngestionError",
@@ -36,6 +43,7 @@ __all__ = [
     "QueueHealth",
     "QueueUnavailableError",
     "QueuedMessage",
+    "StageContext",
     "SubmissionResult",
     "TransientIngestionError",
     "create_celery_app",
