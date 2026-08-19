@@ -78,18 +78,24 @@ Copy `.env.example` to `.env` for local overrides. The template contains service
 settings and blank credential fields, but no secret values. See `CONTRIBUTING.md`
 for the phase workflow, test markers, and pull-request requirements.
 
-## Local PostgreSQL and object storage
+## Local service stack
 
 Copy `.env.example` to `.env`, set non-empty `STORAGE_ACCESS_KEY` and
-`STORAGE_SECRET_KEY` values, then start the local services:
+`STORAGE_SECRET_KEY` values, then start PostgreSQL, MinIO, and Redis, apply the
+database schema, and start the ingestion worker:
 
 ```powershell
-docker compose --env-file .env -f infrastructure/compose.yaml up -d
+docker compose --env-file .env -f infrastructure/compose.yaml up -d postgres minio redis
+python -m alembic upgrade head
+docker compose --env-file .env -f infrastructure/compose.yaml up -d worker
+docker compose --env-file .env -f infrastructure/compose.yaml ps
 ```
 
 PostgreSQL binds only to `127.0.0.1:5432`. MinIO's S3 endpoint and console bind
-only to `127.0.0.1:9000` and `127.0.0.1:9001`. Application uploads use the
-configured bucket and never depend on the application container's filesystem.
+only to `127.0.0.1:9000` and `127.0.0.1:9001`, and Redis binds only to
+`127.0.0.1:6379`. Application uploads use the configured bucket and never depend
+on the application container's filesystem. Redis uses append-only persistence,
+and the Celery worker runs the durable jobs recorded in PostgreSQL.
 
 ## Model gateway
 

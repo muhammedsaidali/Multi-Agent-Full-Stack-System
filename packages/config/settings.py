@@ -9,6 +9,7 @@ from pydantic import (
     AnyHttpUrl,
     Field,
     PostgresDsn,
+    RedisDsn,
     SecretStr,
     StringConstraints,
     ValidationError,
@@ -110,6 +111,33 @@ class ObjectStorageSettings(BaseSettings):
     upload_max_bytes: Annotated[int, Field(gt=0)] = 26_214_400
 
 
+class IngestionSettings(BaseSettings):
+    """Queue settings loadable without model or object-storage credentials."""
+
+    model_config = SettingsConfigDict(
+        case_sensitive=False,
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    redis_url: RedisDsn = RedisDsn("redis://127.0.0.1:6379/0")
+    ingestion_queue_name: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=1,
+            max_length=100,
+            pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$",
+        ),
+    ] = "ingestion"
+    ingestion_max_retries: Annotated[int, Field(ge=0, le=10)] = 3
+    ingestion_retry_backoff_seconds: Annotated[float, Field(gt=0, le=3600)] = 2.0
+    ingestion_visibility_timeout_seconds: Annotated[int, Field(gt=0)] = 3600
+    ingestion_worker_health_timeout_seconds: Annotated[float, Field(gt=0, le=30)] = 1.0
+
+
 def _configuration_details(error: ValidationError) -> str:
     details: list[str] = []
     for item in error.errors(include_url=False):
@@ -147,6 +175,16 @@ def load_object_storage_settings(*, env_file: str | Path | None = ".env") -> Obj
     except ValidationError as error:
         details = _configuration_details(error)
         raise ConfigurationError(f"Invalid object-storage configuration: {details}") from error
+
+
+def load_ingestion_settings(*, env_file: str | Path | None = ".env") -> IngestionSettings:
+    """Load queue settings without requiring unrelated service configuration."""
+
+    try:
+        return IngestionSettings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as error:
+        details = _configuration_details(error)
+        raise ConfigurationError(f"Invalid ingestion configuration: {details}") from error
 
 
 @lru_cache(maxsize=1)

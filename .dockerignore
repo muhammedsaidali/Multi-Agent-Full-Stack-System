@@ -1,0 +1,12 @@
+.git
+.github
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.venv
+Project Plan
+baseline
+node_modules
+tests
+*.log
+

@@ -1,1 +1,1 @@
-"""Future asynchronous worker package."""
+"""Asynchronous ingestion worker package."""

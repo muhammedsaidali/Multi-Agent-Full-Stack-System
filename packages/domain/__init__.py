@@ -6,6 +6,7 @@ from packages.domain.enums import (
     AssetKind,
     DocumentStatus,
     IngestionJobStatus,
+    IngestionStage,
     MessageRole,
     UploadStatus,
     WorkspaceRole,
@@ -13,6 +14,7 @@ from packages.domain.enums import (
 from packages.domain.exceptions import (
     DuplicateEntityError,
     EntityNotFoundError,
+    IngestionSourceNotReadyError,
     PersistenceError,
     WorkspaceAccessError,
 )
@@ -53,6 +55,8 @@ __all__ = [
     "Feedback",
     "IngestionJob",
     "IngestionJobStatus",
+    "IngestionSourceNotReadyError",
+    "IngestionStage",
     "Message",
     "MessageRole",
     "PersistenceError",

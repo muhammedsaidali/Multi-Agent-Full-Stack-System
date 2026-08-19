@@ -1,1 +1,1 @@
-"""Future background task package."""
+"""Registered background task modules."""
