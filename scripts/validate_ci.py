@@ -18,6 +18,11 @@ def validate_workflow(text: str) -> None:
     assert "  frontend:" in text, "Frontend CI job is required"
     assert 'RUN_MINIO_TESTS: "1"' in text, "Live MinIO acceptance is required"
     assert 'RUN_INGESTION_TESTS: "1"' in text, "Live ingestion acceptance is required"
+    assert 'RUN_DOCUMENT_PROCESSING_TESTS: "1"' in text, (
+        "Live document-processing acceptance is required"
+    )
+    assert "command -v tesseract" in text, "Hosted OCR runtime discovery is required"
+    assert "timeout 180 apt-get" in text, "Hosted OCR installation must be time-bounded"
     assert "minio/minio:RELEASE.2025-09-07T16-13-09Z" in text, (
         "MinIO CI image must use the reviewed release"
     )

@@ -40,6 +40,14 @@ class AssetKind(StrEnum):
     OTHER = "other"
 
 
+class PageExtractionMethod(StrEnum):
+    """How the canonical text for one document page was obtained."""
+
+    TEXT = "text"
+    OCR = "ocr"
+    EMPTY = "empty"
+
+
 class IngestionJobStatus(StrEnum):
     """The durable state of a document ingestion job."""
 

@@ -13,5 +13,21 @@ class PermanentIngestionError(IngestionError):
     """An invalid or unrecoverable input failure that must not be retried."""
 
 
+class InvalidPdfError(PermanentIngestionError):
+    """A PDF cannot be safely opened or interpreted as a document."""
+
+
+class OcrProviderError(TransientIngestionError):
+    """The OCR provider is unavailable or failed during bounded processing."""
+
+
+class ArtifactStorageError(TransientIngestionError):
+    """A derived page or table asset could not be stored durably."""
+
+
+class SourceStorageError(TransientIngestionError):
+    """An uploaded source could not be downloaded from object storage."""
+
+
 class IngestionCancelled(IngestionError):
     """Internal cooperative stop raised when a durable cancellation is observed."""

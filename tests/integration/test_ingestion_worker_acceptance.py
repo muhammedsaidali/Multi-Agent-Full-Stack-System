@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import os
 import subprocess
 import sys
@@ -13,15 +14,20 @@ from uuid import UUID
 
 import pytest
 from redis import Redis
+from reportlab.pdfgen import canvas
 from sqlalchemy import Engine
 
-from packages.config import load_ingestion_settings, load_persistence_settings
+from packages.config import (
+    load_ingestion_settings,
+    load_object_storage_settings,
+    load_persistence_settings,
+)
 from packages.domain import IngestionJob, IngestionJobStatus, IngestionStage
 from packages.ingestion import CeleryJobQueue, IngestionJobService, QueueHealth, create_celery_app
 from packages.storage import (
-    InMemoryObjectStorage,
     UploadService,
     create_database_engine,
+    create_minio_storage,
     create_session_factory,
     session_scope,
 )
@@ -35,7 +41,21 @@ if os.getenv("RUN_POSTGRES_TESTS") != "1" or os.getenv("RUN_INGESTION_TESTS") !=
 
 pytestmark = [pytest.mark.integration, pytest.mark.slow]
 ROOT = Path(__file__).resolve().parents[2]
-PDF = b"%PDF-1.7\nlive ingestion worker acceptance"
+
+
+def make_pdf() -> bytes:
+    output = io.BytesIO()
+    document = canvas.Canvas(output)
+    document.drawString(
+        72,
+        720,
+        "Live ingestion worker acceptance contains enough native text for Phase 06.",
+    )
+    document.save()
+    return output.getvalue()
+
+
+PDF = make_pdf()
 
 
 def run_alembic(*arguments: str) -> None:
@@ -131,7 +151,8 @@ def wait_until(predicate: Callable[[], bool], *, message: str, timeout: float = 
 
 def seed_uploaded_version(engine: Engine, suffix: str) -> tuple[UUID, UUID, UUID]:
     factory = create_session_factory(engine)
-    storage = InMemoryObjectStorage(bucket="phase05", signing_key=b"phase05-key")
+    storage = create_minio_storage(load_object_storage_settings(env_file=None))
+    storage.ensure_bucket()
     with session_scope(factory) as session:
         user = UserRepository(session).create(
             email=f"phase05-{suffix}@example.test", display_name="Phase 05"
@@ -139,13 +160,13 @@ def seed_uploaded_version(engine: Engine, suffix: str) -> tuple[UUID, UUID, UUID
         workspace = WorkspaceRepository(session).create_with_owner(
             owner_user_id=user.id, name=f"Phase 05 {suffix}"
         )
-        uploaded = UploadService(session, storage, max_bytes=1024).upload_document(
+        uploaded = UploadService(session, storage, max_bytes=100_000).upload_document(
             workspace_id=workspace.id,
             user_id=user.id,
             title="Worker source",
             original_filename=f"{suffix}.pdf",
             declared_content_type="application/pdf",
-            data=PDF + suffix.encode(),
+            data=PDF,
         )
         return user.id, workspace.id, uploaded.version.id
 

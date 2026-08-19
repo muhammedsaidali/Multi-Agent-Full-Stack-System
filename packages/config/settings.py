@@ -13,6 +13,7 @@ from pydantic import (
     SecretStr,
     StringConstraints,
     ValidationError,
+    ValidationInfo,
     field_validator,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -138,6 +139,56 @@ class IngestionSettings(BaseSettings):
     ingestion_worker_health_timeout_seconds: Annotated[float, Field(gt=0, le=30)] = 1.0
 
 
+class DocumentProcessingSettings(BaseSettings):
+    """Parser, selective-OCR, and parent-child chunking configuration."""
+
+    model_config = SettingsConfigDict(
+        case_sensitive=False,
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    document_parser_version: NonEmptyText = "pdf-v1"
+    document_chunker_version: NonEmptyText = "parent-child-v1"
+    document_ocr_min_text_characters: Annotated[int, Field(gt=0)] = 40
+    document_ocr_languages: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=3,
+            max_length=100,
+            pattern=r"^[A-Za-z0-9_+.-]+$",
+        ),
+    ] = "eng"
+    document_ocr_timeout_seconds: Annotated[float, Field(gt=0, le=600)] = 120.0
+    document_pdf_render_dpi: Annotated[int, Field(ge=72, le=600)] = 150
+    document_parent_chunk_max_characters: Annotated[int, Field(gt=0)] = 2000
+    document_child_chunk_max_characters: Annotated[int, Field(gt=0)] = 800
+    document_child_chunk_overlap_characters: Annotated[int, Field(ge=0)] = 100
+
+    @field_validator("document_child_chunk_max_characters")
+    @classmethod
+    def require_child_within_parent(cls, value: int, info: ValidationInfo) -> int:
+        """Keep every configured child within one parent boundary."""
+
+        parent_limit = info.data.get("document_parent_chunk_max_characters")
+        if isinstance(parent_limit, int) and value > parent_limit:
+            raise ValueError("child chunk limit must not exceed parent chunk limit")
+        return value
+
+    @field_validator("document_child_chunk_overlap_characters")
+    @classmethod
+    def require_overlap_below_child_limit(cls, value: int, info: ValidationInfo) -> int:
+        """Ensure overlap cannot consume an entire child chunk."""
+
+        child_limit = info.data.get("document_child_chunk_max_characters")
+        if isinstance(child_limit, int) and value >= child_limit:
+            raise ValueError("child chunk overlap must be smaller than child chunk limit")
+        return value
+
+
 def _configuration_details(error: ValidationError) -> str:
     details: list[str] = []
     for item in error.errors(include_url=False):
@@ -185,6 +236,19 @@ def load_ingestion_settings(*, env_file: str | Path | None = ".env") -> Ingestio
     except ValidationError as error:
         details = _configuration_details(error)
         raise ConfigurationError(f"Invalid ingestion configuration: {details}") from error
+
+
+def load_document_processing_settings(
+    *,
+    env_file: str | Path | None = ".env",
+) -> DocumentProcessingSettings:
+    """Load parser/chunker settings without unrelated service configuration."""
+
+    try:
+        return DocumentProcessingSettings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as error:
+        details = _configuration_details(error)
+        raise ConfigurationError(f"Invalid document-processing configuration: {details}") from error
 
 
 @lru_cache(maxsize=1)

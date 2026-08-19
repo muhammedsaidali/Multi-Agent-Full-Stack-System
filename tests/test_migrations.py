@@ -41,6 +41,7 @@ def test_initial_upgrade_renders_every_domain_table_and_enum() -> None:
         "agent_step_status",
         "upload_status",
         "ingestion_stage",
+        "page_extraction_method",
     ):
         assert f"CREATE TYPE {enum_name}" in sql
 
@@ -48,11 +49,23 @@ def test_initial_upgrade_renders_every_domain_table_and_enum() -> None:
 def test_initial_downgrade_renders_complete_cleanup() -> None:
     """TC-3.2 dry run: rollback drops every table and custom PostgreSQL type."""
 
-    sql = run_alembic("downgrade", f"{REVISION}:base", "--sql")
+    sql = run_alembic("downgrade", "head:base", "--sql")
 
     for table_name in Base.metadata.tables:
         assert f"DROP TABLE {table_name}" in sql
-    assert sql.count("DROP TYPE ") == 7
+    for enum_name in (
+        "workspace_role",
+        "document_status",
+        "asset_kind",
+        "ingestion_job_status",
+        "message_role",
+        "agent_run_status",
+        "agent_step_status",
+        "upload_status",
+        "ingestion_stage",
+        "page_extraction_method",
+    ):
+        assert f"DROP TYPE {enum_name}" in sql
 
 
 def test_phase04_downgrade_includes_upload_lifecycle_cleanup() -> None:
@@ -82,6 +95,21 @@ def test_phase05_downgrade_restores_original_ingestion_schema() -> None:
     assert "DROP COLUMN document_version_id" in sql
     assert "DROP TYPE ingestion_stage" in sql
     assert "ALTER TYPE ingestion_job_status_legacy RENAME TO ingestion_job_status" in sql
+
+
+def test_phase06_downgrade_removes_traceable_chunk_schema() -> None:
+    """Phase 06 rollback removes parent-child chunks and added page metadata."""
+
+    sql = run_alembic(
+        "downgrade",
+        "0004_document_processing:0003_ingestion_lifecycle",
+        "--sql",
+    )
+
+    assert "DROP TABLE document_child_chunks" in sql
+    assert "DROP TABLE document_parent_chunks" in sql
+    assert "DROP COLUMN extraction_method" in sql
+    assert "DROP TYPE page_extraction_method" in sql
 
 
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:

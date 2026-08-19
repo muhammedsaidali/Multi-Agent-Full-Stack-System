@@ -22,10 +22,13 @@ dependencies = [
     "minio>=7.2,<8",
     "ollama>=0.6,<1",
     "pillow>=11,<13",
+    "pdfplumber>=0.11.10,<0.12",
     "psycopg[binary]>=3.2,<4",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.8,<3",
     "pypdf>=5,<7",
+    "pypdfium2>=5.13,<6",
+    "pytesseract>=0.3.13,<0.4",
     "rank-bm25>=0.2.2,<0.3",
     "reportlab>=4,<6",
     "requests>=2.32,<3",
@@ -70,6 +73,11 @@ files = ["apps", "evaluations", "packages"]
 exclude = ["legacy"]
 pretty = true
 show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = ["PIL", "PIL.*", "pdfplumber", "pdfplumber.*", "pypdf", "pypdf.*", "pypdfium2", "pypdfium2.*", "pytesseract"]
+follow_imports = "skip"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 minversion = "8.0"

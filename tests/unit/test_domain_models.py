@@ -12,7 +12,9 @@ EXPECTED_TABLES = {
     "assets",
     "citations",
     "conversations",
+    "document_child_chunks",
     "document_pages",
+    "document_parent_chunks",
     "document_versions",
     "documents",
     "feedback",
@@ -63,6 +65,7 @@ def test_child_foreign_keys_include_workspace_boundary() -> None:
     expected = {
         "document_versions": {"workspace_id", "document_id"},
         "document_pages": {"workspace_id", "document_version_id"},
+        "document_parent_chunks": {"workspace_id", "document_version_id", "document_page_id"},
         "messages": {"workspace_id", "conversation_id"},
         "agent_steps": {"workspace_id", "agent_run_id"},
     }
@@ -120,6 +123,29 @@ def test_critical_uniqueness_and_validation_constraints_exist() -> None:
         "cancel_requested_at",
         "heartbeat_at",
     } <= set(jobs.c.keys())
+
+    pages = Base.metadata.tables["document_pages"]
+    assert {
+        "normalized_text",
+        "width_points",
+        "height_points",
+        "extraction_method",
+        "text_length",
+        "text_sha256",
+        "parser_version",
+    } <= set(pages.c.keys())
+
+    children = Base.metadata.tables["document_child_chunks"]
+    child_foreign_keys = [
+        constraint
+        for constraint in children.constraints
+        if isinstance(constraint, ForeignKeyConstraint)
+    ]
+    assert any(
+        {column.name for column in constraint.columns}
+        == {"workspace_id", "document_version_id", "document_page_id", "parent_chunk_id"}
+        for constraint in child_foreign_keys
+    )
 
 
 def test_every_table_compiles_for_postgresql() -> None:
