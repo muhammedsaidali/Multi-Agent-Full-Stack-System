@@ -200,6 +200,7 @@ class MultimodalProcessingSettings(BaseSettings):
         frozen=True,
     )
 
+    multimodal_processing_enabled: bool = False
     multimodal_processor_version: NonEmptyText = "multimodal-v1"
     multimodal_thumbnail_max_pixels: Annotated[int, Field(ge=64, le=4096)] = 512
     multimodal_image_max_pixels: Annotated[int, Field(gt=0, le=200_000_000)] = 40_000_000

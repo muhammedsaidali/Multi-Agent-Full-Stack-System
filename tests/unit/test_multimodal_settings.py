@@ -5,6 +5,7 @@ import pytest
 from packages.config import ConfigurationError, load_multimodal_processing_settings
 
 MULTIMODAL_VARIABLES = (
+    "MULTIMODAL_PROCESSING_ENABLED",
     "MULTIMODAL_PROCESSOR_VERSION",
     "MULTIMODAL_THUMBNAIL_MAX_PIXELS",
     "MULTIMODAL_IMAGE_MAX_PIXELS",
@@ -28,6 +29,7 @@ def test_default_multimodal_settings_are_versioned_and_bounded(
     settings = load_multimodal_processing_settings(env_file=None)
 
     assert settings.multimodal_processor_version == "multimodal-v1"
+    assert settings.multimodal_processing_enabled is False
     assert settings.multimodal_thumbnail_max_pixels == 512
     assert settings.multimodal_image_max_pixels == 40_000_000
     assert settings.multimodal_blur_variance_threshold == 18

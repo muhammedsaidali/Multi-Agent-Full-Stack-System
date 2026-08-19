@@ -42,6 +42,7 @@ from packages.ingestion.multimodal import (
     PreparedVisual,
     VisionAnalysis,
 )
+from packages.ingestion.multimodal_stages import MultimodalProcessingStageHandlers
 from packages.ingestion.parsers import (
     DocumentParser,
     DocumentParseRequest,
@@ -104,6 +105,7 @@ __all__ = [
     "InvalidPdfError",
     "JobQueue",
     "MultimodalImageProcessor",
+    "MultimodalProcessingStageHandlers",
     "OcrEngine",
     "OcrProviderError",
     "PageImageExtractor",
