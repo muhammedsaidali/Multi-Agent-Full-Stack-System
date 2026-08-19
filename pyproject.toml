@@ -22,6 +22,7 @@ dependencies = [
     "minio>=7.2,<8",
     "ollama>=0.6,<1",
     "pillow>=11,<13",
+    "pdfplumber>=0.11.10,<0.12",
     "psycopg[binary]>=3.2,<4",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.8,<3",
@@ -74,7 +75,7 @@ pretty = true
 show_error_codes = true
 
 [[tool.mypy.overrides]]
-module = ["PIL", "PIL.*", "pypdf", "pypdf.*", "pypdfium2", "pypdfium2.*", "pytesseract"]
+module = ["PIL", "PIL.*", "pdfplumber", "pdfplumber.*", "pypdf", "pypdf.*", "pypdfium2", "pypdfium2.*", "pytesseract"]
 follow_imports = "skip"
 ignore_missing_imports = true
 
