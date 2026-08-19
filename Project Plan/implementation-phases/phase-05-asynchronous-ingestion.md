@@ -1,6 +1,6 @@
 # Phase 05 - Asynchronous Ingestion
 
-Status: `Ready for review`
+Status: `Complete`
 Branch: `phase-05/ingestion-worker`  
 Depends on: Phase 04 complete
 

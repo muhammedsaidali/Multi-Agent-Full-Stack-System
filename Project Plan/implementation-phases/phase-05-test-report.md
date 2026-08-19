@@ -2,13 +2,15 @@
 
 Date: 2026-08-19
 
-Status: `Ready for review`
+Status: `Complete`
 
 Branch: `phase-05/ingestion-worker`
 
-Pull request: pending
+Pull request: [#6](https://github.com/muhammedsaidali/Multi-Agent-Full-Stack-System/pull/6)
 
-Acceptance commit: `e0cb8d5`
+Acceptance commit: `5900a43`
+
+Merge commit: `2fc861b3ea2687412a247f7ee79c1a47fbd6fa3b`
 
 ## Implementation summary
 
@@ -25,15 +27,15 @@ Acceptance commit: `e0cb8d5`
 
 | Test | Result | Evidence |
 |---|---|---|
-| TC-5.1 queue submission | Pass locally; hosted live run pending | The service commits a job before calling the queue and publishes only its UUID; contract and service tests assert the deterministic message ID and persisted record. |
-| TC-5.2 non-blocking upload | Pass locally; hosted live run pending | Submission returns immediately after persistence and broker publication without running any ingestion stage; live acceptance enforces a two-second upper bound while the worker is stopped. |
+| TC-5.1 queue submission | Pass | The service commits a job before calling the queue and publishes only its UUID; contract, service, and hosted live tests verify the persisted job and deterministic message ID. |
+| TC-5.2 non-blocking upload | Pass | Submission returns immediately after persistence and broker publication without running an ingestion stage; hosted live acceptance enforces a two-second upper bound while the worker is stopped. |
 | TC-5.3 stage progression | Pass | The worker test observes validating, parsing, extracting, chunking, embedding, and indexing with progress 10, 25, 40, 60, 75, and 90 before completed at 100. |
-| TC-5.4 worker unavailable | Pass locally; hosted live run pending | A job submitted while no worker responds remains durably queued with zero attempts. |
-| TC-5.5 worker recovery | Pass structurally; hosted live run pending | Acceptance starts and stops a real worker, submits while stopped, restarts it, and waits for the pre-existing job to complete. |
-| TC-5.6 duplicate delivery | Pass locally; hosted live run pending | Completed jobs return their existing outcome without invoking handlers or incrementing attempts; live acceptance republishes the same job UUID and verifies attempt count remains one. |
+| TC-5.4 worker unavailable | Pass | Hosted acceptance confirms a job submitted while no worker responds remains durably queued with zero attempts. |
+| TC-5.5 worker recovery | Pass | Hosted acceptance starts and stops a real worker, submits while stopped, restarts it, and waits for the pre-existing job to complete. |
+| TC-5.6 duplicate delivery | Pass | Completed jobs return their existing outcome without invoking handlers or incrementing attempts; hosted acceptance republishes the same job UUID and verifies attempt count remains one. |
 | TC-5.7 temporary model failure | Pass | A controlled embedding timeout records the failed stage, retries from embedding, increments the attempt, completes within the limit, and becomes failed with `retry_exhausted` at the bound. |
 | TC-5.8 permanent parse failure | Pass | A corrupted-PDF error records `permanent_failure` plus a useful controlled message, performs no retry, and remains unchanged on duplicate delivery. |
-| TC-5.9 cancellation | Pass locally; hosted live run pending | Active cancellation stops before the next stage; queued cancellation remains the authoritative terminal state when its stale broker message reaches a recovered worker. |
+| TC-5.9 cancellation | Pass | Active cancellation stops before the next stage; hosted acceptance confirms queued cancellation remains authoritative when its stale broker message reaches a recovered worker. |
 
 ## Validation evidence
 
@@ -51,8 +53,9 @@ Local default validation:
 
 Hosted pull-request validation:
 
-- Pending after the branch is pushed and the pull request is opened.
-- The PostgreSQL acceptance job now provisions Redis 8.2.8, runs migrations, starts and stops a real Celery worker, and verifies queued recovery, duplicate delivery, and queued cancellation.
+- All four checks passed with no base-branch conflicts.
+- Python validation passed on Python 3.11 and 3.13, and frontend validation passed.
+- The PostgreSQL, MinIO, and Redis acceptance job provisioned real services, ran migrations, started and stopped a Celery worker, and passed queued recovery, duplicate-delivery, and queued-cancellation cases.
 
 ## Tests added
 
@@ -71,6 +74,7 @@ Hosted pull-request validation:
 - `878190e` - add transactional ingestion job service
 - `aeefdb3` - add resumable ingestion worker
 - `e0cb8d5` - add live ingestion worker recovery
+- `5900a43` - stabilize ingestion worker health acceptance
 
 ## Security, durability, and isolation review
 
@@ -101,6 +105,6 @@ Hosted pull-request validation:
 - Redis authentication/TLS, production orchestration, monitoring, autoscaling, backups, and disaster recovery remain Phase 16 deployment work.
 - Active-task cancellation is cooperative between stage boundaries. Forced process termination is deliberately avoided because it can interrupt unsafe provider or database operations.
 
-## Review readiness
+## Review outcome
 
-The Phase 05 scope and deterministic suite are complete. Open the pull request, wait for all hosted checks including live Redis worker recovery, obtain project-owner approval, and merge before marking the phase `Complete` or starting Phase 06.
+Pull request #6 passed all four hosted checks, was approved by the project owner through the merge action, and was merged into `main`. Phase 05 satisfies its exit gate and Phase 06 may begin in a separate branch.
