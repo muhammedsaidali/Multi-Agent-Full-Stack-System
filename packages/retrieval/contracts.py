@@ -1,0 +1,120 @@
+"""Stable request and payload contracts for tenant-filtered evidence retrieval."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Annotated, Self
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+SearchableText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+StableIdentity = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=255),
+]
+
+
+class EvidenceModality(StrEnum):
+    """Separately filterable evidence representations."""
+
+    TEXT = "text"
+    VISUAL = "visual"
+
+
+class RetrievalScope(BaseModel):
+    """The complete authorization and selection boundary for one retrieval."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    user_id: UUID
+    workspace_id: UUID
+    selected_document_ids: tuple[UUID, ...] = ()
+    selected_version_ids: tuple[UUID, ...] = ()
+    modalities: frozenset[EvidenceModality] = frozenset(EvidenceModality)
+    include_deleted: bool = False
+
+    @model_validator(mode="after")
+    def require_unambiguous_filters(self) -> Self:
+        """Reject empty modality selection and repeated identifiers."""
+
+        if not self.modalities:
+            raise ValueError("at least one evidence modality is required")
+        if len(set(self.selected_document_ids)) != len(self.selected_document_ids):
+            raise ValueError("selected document identifiers must be unique")
+        if len(set(self.selected_version_ids)) != len(self.selected_version_ids):
+            raise ValueError("selected version identifiers must be unique")
+        return self
+
+
+class RetrievalPayload(BaseModel):
+    """Complete Qdrant payload for one text or visual evidence point."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    point_id: UUID
+    authorized_user_ids: tuple[UUID, ...]
+    workspace_id: UUID
+    document_id: UUID
+    document_version_id: UUID
+    document_page_id: UUID | None = None
+    page_number: Annotated[int | None, Field(ge=1)] = None
+    evidence_id: UUID
+    parent_id: UUID
+    child_chunk_id: UUID | None = None
+    visual_asset_id: UUID | None = None
+    modality: EvidenceModality
+    stable_id: StableIdentity
+    content: SearchableText
+    token_count: Annotated[int, Field(gt=0)]
+    embedding_model_version: StableIdentity
+    deleted: bool = False
+
+    @model_validator(mode="after")
+    def require_traceable_modality(self) -> Self:
+        """Ensure every point has authorized users and one valid source identity."""
+
+        if not self.authorized_user_ids:
+            raise ValueError("at least one authorized user is required")
+        if len(set(self.authorized_user_ids)) != len(self.authorized_user_ids):
+            raise ValueError("authorized user identifiers must be unique")
+        if (self.document_page_id is None) != (self.page_number is None):
+            raise ValueError("document page identifier and page number must be set together")
+        if self.modality is EvidenceModality.TEXT:
+            if self.child_chunk_id is None or self.visual_asset_id is not None:
+                raise ValueError("text evidence requires only a child chunk identifier")
+            if self.evidence_id != self.child_chunk_id:
+                raise ValueError("text evidence identifier must match its child chunk")
+        elif self.visual_asset_id is None or self.child_chunk_id is not None:
+            raise ValueError("visual evidence requires only a visual asset identifier")
+        elif self.evidence_id != self.visual_asset_id:
+            raise ValueError("visual evidence identifier must match its visual asset")
+        return self
+
+    def to_qdrant_payload(self) -> dict[str, object]:
+        """Serialize UUIDs and enums to Qdrant's JSON-compatible payload shape."""
+
+        return {
+            "authorized_user_ids": [str(user_id) for user_id in self.authorized_user_ids],
+            "workspace_id": str(self.workspace_id),
+            "document_id": str(self.document_id),
+            "document_version_id": str(self.document_version_id),
+            "document_page_id": (
+                str(self.document_page_id) if self.document_page_id is not None else None
+            ),
+            "page_number": self.page_number,
+            "evidence_id": str(self.evidence_id),
+            "parent_id": str(self.parent_id),
+            "child_chunk_id": (
+                str(self.child_chunk_id) if self.child_chunk_id is not None else None
+            ),
+            "visual_asset_id": (
+                str(self.visual_asset_id) if self.visual_asset_id is not None else None
+            ),
+            "modality": self.modality.value,
+            "stable_id": self.stable_id,
+            "content": self.content,
+            "token_count": self.token_count,
+            "embedding_model_version": self.embedding_model_version,
+            "deleted": self.deleted,
+        }

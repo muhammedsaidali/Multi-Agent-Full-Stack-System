@@ -3,7 +3,7 @@
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Self
 
 from pydantic import (
     AnyHttpUrl,
@@ -15,10 +15,20 @@ from pydantic import (
     ValidationError,
     ValidationInfo,
     field_validator,
+    model_validator,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+QdrantName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=255,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$",
+    ),
+]
 
 
 class AppEnvironment(StrEnum):
@@ -218,6 +228,46 @@ class MultimodalProcessingSettings(BaseSettings):
     multimodal_ocr_timeout_seconds: Annotated[float, Field(gt=0, le=600)] = 120.0
 
 
+class RetrievalSettings(BaseSettings):
+    """Qdrant collection, vector, fusion, and context-selection settings."""
+
+    model_config = SettingsConfigDict(
+        case_sensitive=False,
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    qdrant_url: AnyHttpUrl = AnyHttpUrl("http://127.0.0.1:6333")
+    qdrant_api_key: SecretStr | None = None
+    qdrant_collection_name: QdrantName = "multi_agent_evidence"
+    qdrant_text_dense_vector_name: QdrantName = "text_dense"
+    qdrant_image_dense_vector_name: QdrantName = "image_dense"
+    qdrant_sparse_vector_name: QdrantName = "text_sparse"
+    qdrant_text_dense_vector_size: Annotated[int, Field(gt=0, le=65_536)] = 768
+    qdrant_image_dense_vector_size: Annotated[int, Field(gt=0, le=65_536)] = 64
+    qdrant_request_timeout_seconds: Annotated[float, Field(gt=0, le=600)] = 30.0
+    retrieval_candidate_pool_size: Annotated[int, Field(ge=5, le=1000)] = 20
+    retrieval_fused_candidate_limit: Annotated[int, Field(ge=1, le=1000)] = 20
+    retrieval_rrf_rank_constant: Annotated[int, Field(gt=0, le=10_000)] = 60
+    retrieval_context_budget: Annotated[int, Field(gt=0, le=1_000_000)] = 6000
+    retrieval_min_relevance_score: Annotated[float, Field(ge=0, le=1)] = 0.2
+
+    @model_validator(mode="after")
+    def require_distinct_vector_names(self) -> Self:
+        """Prevent ambiguous dense/sparse vector selection in one collection."""
+
+        names = {
+            self.qdrant_text_dense_vector_name,
+            self.qdrant_image_dense_vector_name,
+            self.qdrant_sparse_vector_name,
+        }
+        if len(names) != 3:
+            raise ValueError("Qdrant vector names must be distinct")
+        return self
+
+
 def _configuration_details(error: ValidationError) -> str:
     details: list[str] = []
     for item in error.errors(include_url=False):
@@ -291,6 +341,16 @@ def load_multimodal_processing_settings(
     except ValidationError as error:
         details = _configuration_details(error)
         raise ConfigurationError(f"Invalid multimodal configuration: {details}") from error
+
+
+def load_retrieval_settings(*, env_file: str | Path | None = ".env") -> RetrievalSettings:
+    """Load retrieval settings without unrelated service credentials."""
+
+    try:
+        return RetrievalSettings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as error:
+        details = _configuration_details(error)
+        raise ConfigurationError(f"Invalid retrieval configuration: {details}") from error
 
 
 @lru_cache(maxsize=1)
