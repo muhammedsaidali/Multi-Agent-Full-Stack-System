@@ -1,6 +1,6 @@
 # Phase 06 - Document Processing
 
-Status: `Not started`  
+Status: `In progress`
 Branch: `phase-06/document-processing`  
 Depends on: Phase 05 complete
 
