@@ -2,6 +2,13 @@
 
 from packages.domain import IngestionSourceNotReadyError
 from packages.ingestion.celery_queue import CeleryJobQueue, create_celery_app
+from packages.ingestion.chunking import (
+    ChunkedDocument,
+    DocumentChunker,
+    ParentChildDocumentChunker,
+    PreparedChildChunk,
+    PreparedParentChunk,
+)
 from packages.ingestion.errors import (
     IngestionCancelled,
     IngestionError,
@@ -52,6 +59,8 @@ from packages.ingestion.queue import (
 __all__ = [
     "CancellationResult",
     "CeleryJobQueue",
+    "ChunkedDocument",
+    "DocumentChunker",
     "DocumentParseRequest",
     "DocumentParser",
     "ExtractedPageImage",
@@ -69,6 +78,7 @@ __all__ = [
     "OcrProviderError",
     "PageImageExtractor",
     "PageRenderer",
+    "ParentChildDocumentChunker",
     "ParsedDocument",
     "ParsedPage",
     "PdfDocumentParser",
@@ -76,6 +86,8 @@ __all__ = [
     "PdfPlumberTableExtractor",
     "PdfiumPageRenderer",
     "PermanentIngestionError",
+    "PreparedChildChunk",
+    "PreparedParentChunk",
     "QueueError",
     "QueueHealth",
     "QueueUnavailableError",
