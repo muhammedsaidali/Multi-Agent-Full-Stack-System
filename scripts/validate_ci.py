@@ -21,7 +21,8 @@ def validate_workflow(text: str) -> None:
     assert 'RUN_DOCUMENT_PROCESSING_TESTS: "1"' in text, (
         "Live document-processing acceptance is required"
     )
-    assert "sudo apt-get install --yes tesseract-ocr" in text, "Hosted OCR runtime is required"
+    assert "command -v tesseract" in text, "Hosted OCR runtime discovery is required"
+    assert "timeout 180 apt-get" in text, "Hosted OCR installation must be time-bounded"
     assert "minio/minio:RELEASE.2025-09-07T16-13-09Z" in text, (
         "MinIO CI image must use the reviewed release"
     )
