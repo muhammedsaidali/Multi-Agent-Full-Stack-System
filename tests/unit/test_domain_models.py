@@ -105,6 +105,22 @@ def test_critical_uniqueness_and_validation_constraints_exist() -> None:
     assert frozenset({"workspace_id", "sha256"}) in version_uniques
     assert {"original_filename", "media_type", "upload_status"} <= set(versions.c.keys())
 
+    jobs = Base.metadata.tables["ingestion_jobs"]
+    job_uniques = {
+        frozenset(column.name for column in constraint.columns)
+        for constraint in jobs.constraints
+        if isinstance(constraint, UniqueConstraint)
+    }
+    assert frozenset({"workspace_id", "document_version_id"}) in job_uniques
+    assert {
+        "stage",
+        "progress_percent",
+        "max_attempts",
+        "failure_code",
+        "cancel_requested_at",
+        "heartbeat_at",
+    } <= set(jobs.c.keys())
+
 
 def test_every_table_compiles_for_postgresql() -> None:
     """The typed metadata emits valid, named PostgreSQL table DDL."""

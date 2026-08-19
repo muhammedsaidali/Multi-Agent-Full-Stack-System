@@ -45,8 +45,24 @@ class IngestionJobStatus(StrEnum):
 
     QUEUED = "queued"
     RUNNING = "running"
-    SUCCEEDED = "succeeded"
+    COMPLETED = "completed"
     FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class IngestionStage(StrEnum):
+    """The latest durable worker stage reached by an ingestion job."""
+
+    QUEUED = "queued"
+    VALIDATING = "validating"
+    PARSING = "parsing"
+    EXTRACTING = "extracting"
+    CHUNKING = "chunking"
+    EMBEDDING = "embedding"
+    INDEXING = "indexing"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
 
 
 class MessageRole(StrEnum):

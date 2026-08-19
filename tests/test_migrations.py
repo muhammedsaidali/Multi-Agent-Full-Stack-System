@@ -40,6 +40,7 @@ def test_initial_upgrade_renders_every_domain_table_and_enum() -> None:
         "agent_run_status",
         "agent_step_status",
         "upload_status",
+        "ingestion_stage",
     ):
         assert f"CREATE TYPE {enum_name}" in sql
 
@@ -54,15 +55,33 @@ def test_initial_downgrade_renders_complete_cleanup() -> None:
     assert sql.count("DROP TYPE ") == 7
 
 
-def test_current_head_downgrade_includes_upload_lifecycle_cleanup() -> None:
+def test_phase04_downgrade_includes_upload_lifecycle_cleanup() -> None:
     """Phase 04 rollback removes its constraint, columns, and upload enum."""
 
-    sql = run_alembic("downgrade", "head:base", "--sql")
+    sql = run_alembic(
+        "downgrade",
+        "0002_upload_lifecycle:0001_initial_persistence",
+        "--sql",
+    )
 
     assert "DROP CONSTRAINT uq_document_versions_workspace_id_sha256" in sql
     assert "DROP COLUMN upload_status" in sql
     assert "DROP TYPE upload_status" in sql
-    assert sql.count("DROP TYPE ") == 8
+
+
+def test_phase05_downgrade_restores_original_ingestion_schema() -> None:
+    """Phase 05 rollback removes stages, metadata, and its expanded status type."""
+
+    sql = run_alembic(
+        "downgrade",
+        "0003_ingestion_lifecycle:0002_upload_lifecycle",
+        "--sql",
+    )
+
+    assert "DROP INDEX ix_ingestion_jobs_workspace_id_stage" in sql
+    assert "DROP COLUMN document_version_id" in sql
+    assert "DROP TYPE ingestion_stage" in sql
+    assert "ALTER TYPE ingestion_job_status_legacy RENAME TO ingestion_job_status" in sql
 
 
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:

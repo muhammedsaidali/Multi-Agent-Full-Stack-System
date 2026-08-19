@@ -30,6 +30,7 @@ from packages.domain.enums import (
     AssetKind,
     DocumentStatus,
     IngestionJobStatus,
+    IngestionStage,
     MessageRole,
     UploadStatus,
     WorkspaceRole,
@@ -264,24 +265,47 @@ class IngestionJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             ondelete="CASCADE",
         ),
         ForeignKeyConstraint(
+            ["workspace_id", "document_version_id"],
+            ["document_versions.workspace_id", "document_versions.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
             ["workspace_id", "requested_by_user_id"],
             ["workspace_members.workspace_id", "workspace_members.user_id"],
             ondelete="RESTRICT",
         ),
         CheckConstraint("attempt_count >= 0", name="attempt_count_nonnegative"),
+        CheckConstraint("max_attempts > 0", name="max_attempts_positive"),
+        CheckConstraint(
+            "progress_percent >= 0 AND progress_percent <= 100",
+            name="progress_percent_range",
+        ),
+        UniqueConstraint("workspace_id", "document_version_id"),
         Index("ix_ingestion_jobs_workspace_id_status", "workspace_id", "status"),
+        Index("ix_ingestion_jobs_workspace_id_stage", "workspace_id", "stage"),
     )
 
     workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     document_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_version_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     requested_by_user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     status: Mapped[IngestionJobStatus] = mapped_column(
         Enum(IngestionJobStatus, name="ingestion_job_status"),
         nullable=False,
         default=IngestionJobStatus.QUEUED,
     )
+    stage: Mapped[IngestionStage] = mapped_column(
+        Enum(IngestionStage, name="ingestion_stage"),
+        nullable=False,
+        default=IngestionStage.QUEUED,
+    )
+    progress_percent: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=4)
+    failure_code: Mapped[str | None] = mapped_column(String(100))
     last_error: Mapped[str | None] = mapped_column(Text)
+    cancel_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
