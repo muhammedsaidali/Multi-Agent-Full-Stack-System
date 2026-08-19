@@ -160,7 +160,7 @@ def seed_uploaded_version(engine: Engine, suffix: str) -> tuple[UUID, UUID, UUID
         workspace = WorkspaceRepository(session).create_with_owner(
             owner_user_id=user.id, name=f"Phase 05 {suffix}"
         )
-        uploaded = UploadService(session, storage, max_bytes=1024).upload_document(
+        uploaded = UploadService(session, storage, max_bytes=100_000).upload_document(
             workspace_id=workspace.id,
             user_id=user.id,
             title="Worker source",
