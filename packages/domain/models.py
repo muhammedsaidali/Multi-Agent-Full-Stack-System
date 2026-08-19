@@ -423,8 +423,8 @@ class VisualAsset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         UniqueConstraint("workspace_id", "id"),
         CheckConstraint("char_length(sha256) = 64", name="sha256_length"),
-        CheckConstraint("width_pixels > 0", name="width_positive"),
-        CheckConstraint("height_pixels > 0", name="height_positive"),
+        CheckConstraint("width_pixels IS NULL OR width_pixels > 0", name="width_positive"),
+        CheckConstraint("height_pixels IS NULL OR height_pixels > 0", name="height_positive"),
         CheckConstraint(
             "confidence IS NULL OR (confidence >= 0 AND confidence <= 1)",
             name="confidence_range",
@@ -462,8 +462,8 @@ class VisualAsset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     media_type: Mapped[str] = mapped_column(String(255), nullable=False)
-    width_pixels: Mapped[int] = mapped_column(Integer, nullable=False)
-    height_pixels: Mapped[int] = mapped_column(Integer, nullable=False)
+    width_pixels: Mapped[int | None] = mapped_column(Integer)
+    height_pixels: Mapped[int | None] = mapped_column(Integer)
     ocr_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
     vision_description: Mapped[str | None] = mapped_column(Text)
     structured_output: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)

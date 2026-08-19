@@ -34,6 +34,15 @@ visual_processing_status = postgresql.ENUM(
     name="visual_processing_status",
     create_type=False,
 )
+legacy_asset_kind = postgresql.ENUM(
+    "SOURCE",
+    "PAGE_IMAGE",
+    "FIGURE",
+    "TABLE",
+    "OTHER",
+    name="asset_kind_legacy",
+    create_type=False,
+)
 
 
 def upgrade() -> None:
@@ -41,6 +50,7 @@ def upgrade() -> None:
 
     visual_asset_type.create(op.get_bind(), checkfirst=False)
     visual_processing_status.create(op.get_bind(), checkfirst=False)
+    op.execute("ALTER TYPE asset_kind ADD VALUE IF NOT EXISTS 'THUMBNAIL'")
 
     op.drop_constraint(
         "fk_assets_workspace_id_document_pages",
@@ -77,8 +87,8 @@ def upgrade() -> None:
         sa.Column("status", visual_processing_status, nullable=False),
         sa.Column("sha256", sa.String(length=64), nullable=False),
         sa.Column("media_type", sa.String(length=255), nullable=False),
-        sa.Column("width_pixels", sa.Integer(), nullable=False),
-        sa.Column("height_pixels", sa.Integer(), nullable=False),
+        sa.Column("width_pixels", sa.Integer(), nullable=True),
+        sa.Column("height_pixels", sa.Integer(), nullable=True),
         sa.Column("ocr_text", sa.Text(), nullable=False),
         sa.Column("vision_description", sa.Text(), nullable=True),
         sa.Column("structured_output", sa.JSON(), nullable=False),
@@ -109,11 +119,11 @@ def upgrade() -> None:
             name="ck_visual_assets_sha256_length",
         ),
         sa.CheckConstraint(
-            "width_pixels > 0",
+            "width_pixels IS NULL OR width_pixels > 0",
             name="ck_visual_assets_width_positive",
         ),
         sa.CheckConstraint(
-            "height_pixels > 0",
+            "height_pixels IS NULL OR height_pixels > 0",
             name="ck_visual_assets_height_positive",
         ),
         sa.CheckConstraint(
@@ -209,3 +219,19 @@ def downgrade() -> None:
 
     visual_processing_status.drop(op.get_bind(), checkfirst=False)
     visual_asset_type.drop(op.get_bind(), checkfirst=False)
+    op.execute("ALTER TYPE asset_kind RENAME TO asset_kind_current")
+    legacy_asset_kind.create(op.get_bind(), checkfirst=False)
+    op.execute(
+        """
+        ALTER TABLE assets
+        ALTER COLUMN kind TYPE asset_kind_legacy
+        USING (
+            CASE kind::text
+                WHEN 'THUMBNAIL' THEN 'OTHER'
+                ELSE kind::text
+            END
+        )::asset_kind_legacy
+        """
+    )
+    op.execute("DROP TYPE asset_kind_current")
+    op.execute("ALTER TYPE asset_kind_legacy RENAME TO asset_kind")

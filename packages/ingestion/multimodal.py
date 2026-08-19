@@ -75,6 +75,12 @@ class MultimodalImageProcessor:
         self._ocr_engine = ocr_engine
         self._settings = settings
 
+    @property
+    def processor_version(self) -> str:
+        """Return the configured version persisted with every processing outcome."""
+
+        return self._settings.multimodal_processor_version
+
     def process(
         self,
         data: bytes,

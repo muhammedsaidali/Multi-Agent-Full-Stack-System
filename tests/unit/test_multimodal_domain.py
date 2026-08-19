@@ -84,6 +84,6 @@ def test_visual_assets_enforce_dimensions_hash_and_confidence() -> None:
     }
 
     assert "char_length(sha256) = 64" in checks
-    assert "width_pixels > 0" in checks
-    assert "height_pixels > 0" in checks
+    assert "width_pixels IS NULL OR width_pixels > 0" in checks
+    assert "height_pixels IS NULL OR height_pixels > 0" in checks
     assert any("confidence >= 0" in check and "confidence <= 1" in check for check in checks)

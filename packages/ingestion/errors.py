@@ -29,6 +29,10 @@ class VisionProviderError(TransientIngestionError):
     """The configured visual model failed during bounded processing."""
 
 
+class EmbeddingProviderError(TransientIngestionError):
+    """A visual or text embedding provider returned no usable vector."""
+
+
 class ArtifactStorageError(TransientIngestionError):
     """A derived page or table asset could not be stored durably."""
 

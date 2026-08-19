@@ -37,6 +37,7 @@ class AssetKind(StrEnum):
     PAGE_IMAGE = "page_image"
     FIGURE = "figure"
     TABLE = "table"
+    THUMBNAIL = "thumbnail"
     OTHER = "other"
 
 
