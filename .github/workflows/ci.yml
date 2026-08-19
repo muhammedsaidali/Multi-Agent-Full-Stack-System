@@ -45,6 +45,7 @@ jobs:
       RUN_MINIO_TESTS: "1"
       RUN_INGESTION_TESTS: "1"
       RUN_DOCUMENT_PROCESSING_TESTS: "1"
+      RUN_MULTIMODAL_TESTS: "1"
       REDIS_URL: redis://127.0.0.1:6379/0
       INGESTION_QUEUE_NAME: ingestion
       INGESTION_WORKER_HEALTH_TIMEOUT_SECONDS: "2"
@@ -97,6 +98,8 @@ jobs:
         run: python -m pytest tests/integration/test_ingestion_worker_acceptance.py -v
       - name: Run live document-processing acceptance tests
         run: python -m pytest tests/integration/test_document_processing_acceptance.py -v
+      - name: Run live multimodal-processing acceptance tests
+        run: python -m pytest tests/integration/test_multimodal_processing_acceptance.py -v
       - name: Stop MinIO service
         if: always()
         run: docker rm --force phase04-minio
