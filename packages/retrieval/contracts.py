@@ -204,3 +204,70 @@ class FusedCandidate(BaseModel):
         ):
             raise ValueError("fused scores must be finite")
         return self
+
+
+class RerankedCandidate(BaseModel):
+    """A fused candidate with one validated pairwise relevance score."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    fused: FusedCandidate
+    rerank_score: Annotated[float, Field(ge=0, le=1)]
+    reranker_model_version: StableIdentity
+    rank: Annotated[int, Field(gt=0)]
+
+    @model_validator(mode="after")
+    def require_finite_rerank_score(self) -> Self:
+        """Reject provider NaN/Infinity before selection."""
+
+        if not math.isfinite(self.rerank_score):
+            raise ValueError("rerank score must be finite")
+        return self
+
+    @property
+    def point_id(self) -> UUID:
+        """Expose the nested point identity for deterministic selection."""
+
+        return self.fused.point_id
+
+    @property
+    def payload(self) -> RetrievalPayload:
+        """Expose the nested traceable payload."""
+
+        return self.fused.payload
+
+
+class RetrievalDecision(StrEnum):
+    """Why retrieval evidence was accepted or withheld."""
+
+    ACCEPTED = "accepted"
+    EMPTY = "empty"
+    LOW_CONFIDENCE = "low_confidence"
+    BUDGET_EXHAUSTED = "budget_exhausted"
+
+
+class ContextSelection(BaseModel):
+    """Token-budgeted evidence plus explicit refusal diagnostics."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    decision: RetrievalDecision
+    candidates: tuple[RerankedCandidate, ...]
+    token_budget: Annotated[int, Field(gt=0)]
+    consumed_tokens: Annotated[int, Field(ge=0)]
+    low_confidence_point_ids: tuple[UUID, ...] = ()
+    budget_skipped_point_ids: tuple[UUID, ...] = ()
+
+    @model_validator(mode="after")
+    def require_consistent_selection(self) -> Self:
+        """Ensure diagnostics agree with the selected evidence and budget."""
+
+        if self.consumed_tokens != sum(item.payload.token_count for item in self.candidates):
+            raise ValueError("consumed tokens must equal selected candidate tokens")
+        if self.consumed_tokens > self.token_budget:
+            raise ValueError("selected evidence exceeds the token budget")
+        if self.decision is RetrievalDecision.ACCEPTED and not self.candidates:
+            raise ValueError("accepted selection requires evidence")
+        if self.decision is not RetrievalDecision.ACCEPTED and self.candidates:
+            raise ValueError("refusal selection cannot contain evidence")
+        return self
