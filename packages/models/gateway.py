@@ -80,6 +80,18 @@ class ModelProvider(Protocol):
 
         ...
 
+    def analyze_image_structured(
+        self,
+        prompt: str,
+        image: bytes,
+        schema: type[StructuredResultT],
+        *,
+        media_type: str = "image/png",
+    ) -> StructuredResultT:
+        """Analyze one image and validate a schema-bound response."""
+
+        ...
+
 
 class ModelGateway:
     """Single application entry point for all model interactions."""
@@ -144,3 +156,20 @@ class ModelGateway:
         """Analyze an image through the injected provider."""
 
         return self._provider.analyze_image(prompt, image, media_type=media_type)
+
+    def analyze_image_structured(
+        self,
+        prompt: str,
+        image: bytes,
+        schema: type[StructuredResultT],
+        *,
+        media_type: str = "image/png",
+    ) -> StructuredResultT:
+        """Analyze an image through a schema-constrained provider request."""
+
+        return self._provider.analyze_image_structured(
+            prompt,
+            image,
+            schema,
+            media_type=media_type,
+        )

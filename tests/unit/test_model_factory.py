@@ -58,6 +58,17 @@ class FactoryFakeProvider:
         del prompt, image, media_type
         return "factory image response"
 
+    def analyze_image_structured(
+        self,
+        prompt: str,
+        image: bytes,
+        schema: type[StructuredResultT],
+        *,
+        media_type: str = "image/png",
+    ) -> StructuredResultT:
+        del prompt, image, media_type
+        return schema.model_validate({})
+
 
 def configured_settings() -> Settings:
     """Build valid settings without reading environment or files."""

@@ -6,12 +6,18 @@ from typing import Any
 
 import pytest
 from ollama import ChatResponse, EmbedResponse, ListResponse, Message
+from pydantic import BaseModel
 
 from packages.config import Settings
 from packages.models import ModelResponseError
 from packages.models.ollama_provider import OllamaProvider
 
 pytestmark = pytest.mark.unit
+
+
+class Picture(BaseModel):
+    description: str
+    confidence: float
 
 
 @dataclass
@@ -141,6 +147,31 @@ def test_image_analysis_sends_bytes_to_the_vision_model() -> None:
     assert messages[0].content == "Describe it"
     assert messages[0].images is not None
     assert messages[0].images[0].value == b"image-bytes"
+
+
+def test_structured_image_analysis_uses_vision_schema() -> None:
+    """Vision JSON mode validates structured evidence with the requested schema."""
+
+    client = FakeOllamaClient(
+        ChatResponse(
+            message={
+                "role": "assistant",
+                "content": '{"description":"a blue square","confidence":0.9}',
+            }
+        )
+    )
+    provider = OllamaProvider(configured_settings(), client=client)
+
+    result = provider.analyze_image_structured(
+        "Describe it",
+        b"image-bytes",
+        Picture,
+        media_type="image/png",
+    )
+
+    assert result == Picture(description="a blue square", confidence=0.9)
+    assert client.chat_formats == [Picture.model_json_schema()]
+    assert client.chat_calls[0][0] == "vision-model"
 
 
 @pytest.mark.parametrize(

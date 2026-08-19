@@ -17,16 +17,23 @@ from packages.ingestion.errors import (
     ArtifactStorageError,
     IngestionCancelled,
     IngestionError,
+    InvalidImageError,
     InvalidPdfError,
     OcrProviderError,
     PermanentIngestionError,
     SourceStorageError,
     TransientIngestionError,
+    VisionProviderError,
 )
 from packages.ingestion.job_service import (
     CancellationResult,
     IngestionJobService,
     SubmissionResult,
+)
+from packages.ingestion.multimodal import (
+    MultimodalImageProcessor,
+    PreparedVisual,
+    VisionAnalysis,
 )
 from packages.ingestion.parsers import (
     DocumentParser,
@@ -82,8 +89,10 @@ __all__ = [
     "IngestionOutcome",
     "IngestionPipeline",
     "IngestionSourceNotReadyError",
+    "InvalidImageError",
     "InvalidPdfError",
     "JobQueue",
+    "MultimodalImageProcessor",
     "OcrEngine",
     "OcrProviderError",
     "PageImageExtractor",
@@ -99,6 +108,7 @@ __all__ = [
     "PreparedAsset",
     "PreparedChildChunk",
     "PreparedParentChunk",
+    "PreparedVisual",
     "QueueError",
     "QueueHealth",
     "QueueUnavailableError",
@@ -111,6 +121,8 @@ __all__ = [
     "TableExtractor",
     "TesseractOcrEngine",
     "TransientIngestionError",
+    "VisionAnalysis",
+    "VisionProviderError",
     "create_celery_app",
     "normalize_text",
 ]

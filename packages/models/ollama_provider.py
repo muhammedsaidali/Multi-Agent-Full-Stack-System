@@ -342,3 +342,39 @@ class OllamaProvider:
             self._settings.ollama_vision_model,
             request,
         )
+
+    def analyze_image_structured(
+        self,
+        prompt: str,
+        image: bytes,
+        schema: type[StructuredResultT],
+        *,
+        media_type: str = "image/png",
+    ) -> StructuredResultT:
+        """Analyze an image using Ollama's schema-constrained JSON mode."""
+
+        if not image:
+            raise ValueError("image must not be empty")
+        if not media_type.startswith("image/"):
+            raise ValueError("media_type must be an image type")
+        message = Message(
+            role="user",
+            content=self._required_text(prompt, "prompt"),
+            images=[Image(value=image)],
+        )
+
+        def request() -> StructuredResultT:
+            response = self._client.chat(
+                self._settings.ollama_vision_model,
+                [message],
+                format=schema.model_json_schema(),
+                options=self._options,
+            )
+            content = self._response_text(response, "structured image-analysis")
+            return parse_structured_output(content, schema)
+
+        return self._execute_with_retries(
+            "structured image analysis",
+            self._settings.ollama_vision_model,
+            request,
+        )
