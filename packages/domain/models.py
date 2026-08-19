@@ -11,6 +11,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -32,6 +33,7 @@ from packages.domain.enums import (
     IngestionJobStatus,
     IngestionStage,
     MessageRole,
+    PageExtractionMethod,
     UploadStatus,
     WorkspaceRole,
 )
@@ -207,8 +209,13 @@ class DocumentPage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             ondelete="CASCADE",
         ),
         UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("workspace_id", "document_version_id", "id"),
         UniqueConstraint("document_version_id", "page_number"),
         CheckConstraint("page_number > 0", name="page_number_positive"),
+        CheckConstraint("width_points IS NULL OR width_points > 0", name="width_positive"),
+        CheckConstraint("height_points IS NULL OR height_points > 0", name="height_positive"),
+        CheckConstraint("text_length >= 0", name="text_length_nonnegative"),
+        CheckConstraint("char_length(text_sha256) = 64", name="text_sha256_length"),
         Index(
             "ix_document_pages_workspace_id_document_version_id",
             "workspace_id",
@@ -220,7 +227,123 @@ class DocumentPage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     document_version_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     page_number: Mapped[int] = mapped_column(Integer, nullable=False)
     raw_text: Mapped[str | None] = mapped_column(Text)
+    normalized_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    width_points: Mapped[float | None] = mapped_column(Float)
+    height_points: Mapped[float | None] = mapped_column(Float)
+    extraction_method: Mapped[PageExtractionMethod] = mapped_column(
+        Enum(PageExtractionMethod, name="page_extraction_method"),
+        nullable=False,
+        default=PageExtractionMethod.EMPTY,
+    )
+    text_length: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    text_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    parser_version: Mapped[str] = mapped_column(String(100), nullable=False)
     page_metadata: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class DocumentParentChunk(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One structurally coherent parent passage owned by a source page."""
+
+    __tablename__ = "document_parent_chunks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "document_version_id", "document_page_id"],
+            [
+                "document_pages.workspace_id",
+                "document_pages.document_version_id",
+                "document_pages.id",
+            ],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("workspace_id", "document_version_id", "document_page_id", "id"),
+        UniqueConstraint("workspace_id", "stable_id"),
+        UniqueConstraint("document_page_id", "ordinal"),
+        CheckConstraint("ordinal >= 0", name="ordinal_nonnegative"),
+        CheckConstraint("char_length(content) > 0", name="content_not_empty"),
+        CheckConstraint("char_length(stable_id) = 64", name="stable_id_length"),
+        CheckConstraint(
+            "(start_offset IS NULL AND end_offset IS NULL) OR "
+            "(start_offset >= 0 AND end_offset > start_offset)",
+            name="offsets_valid",
+        ),
+        Index(
+            "ix_document_parent_chunks_workspace_id_document_version_id",
+            "workspace_id",
+            "document_version_id",
+        ),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_version_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_page_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    stable_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    start_offset: Mapped[int | None] = mapped_column(Integer)
+    end_offset: Mapped[int | None] = mapped_column(Integer)
+    parser_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    chunker_version: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
+class DocumentChildChunk(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One retrievable child passage with an enforced exact parent and page."""
+
+    __tablename__ = "document_child_chunks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "document_version_id", "document_page_id"],
+            [
+                "document_pages.workspace_id",
+                "document_pages.document_version_id",
+                "document_pages.id",
+            ],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "document_version_id", "document_page_id", "parent_chunk_id"],
+            [
+                "document_parent_chunks.workspace_id",
+                "document_parent_chunks.document_version_id",
+                "document_parent_chunks.document_page_id",
+                "document_parent_chunks.id",
+            ],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("workspace_id", "stable_id"),
+        UniqueConstraint("parent_chunk_id", "ordinal"),
+        CheckConstraint("ordinal >= 0", name="ordinal_nonnegative"),
+        CheckConstraint("char_length(content) > 0", name="content_not_empty"),
+        CheckConstraint("char_length(stable_id) = 64", name="stable_id_length"),
+        CheckConstraint(
+            "(start_offset IS NULL AND end_offset IS NULL) OR "
+            "(start_offset >= 0 AND end_offset > start_offset)",
+            name="offsets_valid",
+        ),
+        Index(
+            "ix_document_child_chunks_workspace_id_document_version_id",
+            "workspace_id",
+            "document_version_id",
+        ),
+        Index(
+            "ix_document_child_chunks_workspace_id_parent_chunk_id",
+            "workspace_id",
+            "parent_chunk_id",
+        ),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_version_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_page_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    parent_chunk_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    stable_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    start_offset: Mapped[int | None] = mapped_column(Integer)
+    end_offset: Mapped[int | None] = mapped_column(Integer)
+    parser_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    chunker_version: Mapped[str] = mapped_column(String(100), nullable=False)
 
 
 class Asset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
