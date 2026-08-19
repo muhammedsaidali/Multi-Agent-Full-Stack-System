@@ -20,6 +20,13 @@ from packages.storage.object_storage import (
     StoredObject,
     validate_object_key,
 )
+from packages.storage.qdrant import (
+    InvalidRetrievalVectorError,
+    QdrantSchemaMismatchError,
+    QdrantStoreError,
+    QdrantVectorStore,
+    create_qdrant_client,
+)
 from packages.storage.upload_service import UploadResult, UploadService
 from packages.storage.upload_validation import (
     FileSignatureMismatchError,
@@ -37,10 +44,14 @@ __all__ = [
     "FileSignatureMismatchError",
     "InMemoryObjectStorage",
     "InvalidObjectKeyError",
+    "InvalidRetrievalVectorError",
     "MinioObjectStorage",
     "ObjectNotFoundError",
     "ObjectStorage",
     "ObjectStorageError",
+    "QdrantSchemaMismatchError",
+    "QdrantStoreError",
+    "QdrantVectorStore",
     "SessionFactory",
     "SignedObjectUrl",
     "SignedUrlExpiredError",
@@ -54,6 +65,7 @@ __all__ = [
     "check_database_health",
     "create_database_engine",
     "create_minio_storage",
+    "create_qdrant_client",
     "create_session_factory",
     "generate_object_key",
     "sanitize_filename",

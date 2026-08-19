@@ -1,5 +1,19 @@
 """Tenant-filtered hybrid retrieval contracts and services."""
 
-from packages.retrieval.contracts import EvidenceModality, RetrievalPayload, RetrievalScope
+from packages.retrieval.contracts import (
+    EvidenceModality,
+    RetrievalChannel,
+    RetrievalPayload,
+    RetrievalScope,
+    RetrievedCandidate,
+    SparseVectorValues,
+)
 
-__all__ = ["EvidenceModality", "RetrievalPayload", "RetrievalScope"]
+__all__ = [
+    "EvidenceModality",
+    "RetrievalChannel",
+    "RetrievalPayload",
+    "RetrievalScope",
+    "RetrievedCandidate",
+    "SparseVectorValues",
+]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from enum import StrEnum
 from typing import Annotated, Self
 from uuid import UUID
@@ -20,6 +21,13 @@ class EvidenceModality(StrEnum):
 
     TEXT = "text"
     VISUAL = "visual"
+
+
+class RetrievalChannel(StrEnum):
+    """The independently diagnosable candidate source."""
+
+    DENSE = "dense"
+    SPARSE = "sparse"
 
 
 class RetrievalScope(BaseModel):
@@ -118,3 +126,57 @@ class RetrievalPayload(BaseModel):
             "embedding_model_version": self.embedding_model_version,
             "deleted": self.deleted,
         }
+
+    @classmethod
+    def from_qdrant_payload(
+        cls,
+        *,
+        point_id: UUID,
+        payload: dict[str, object],
+    ) -> RetrievalPayload:
+        """Reconstruct the typed contract from a Qdrant result payload."""
+
+        return cls.model_validate({"point_id": point_id, **payload})
+
+
+class SparseVectorValues(BaseModel):
+    """Validated lexical dimensions and weights for one sparse vector."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    indices: tuple[int, ...]
+    values: tuple[float, ...]
+
+    @model_validator(mode="after")
+    def require_valid_sparse_values(self) -> Self:
+        """Keep dimensions sorted, unique, finite, and aligned with weights."""
+
+        if not self.indices or len(self.indices) != len(self.values):
+            raise ValueError("sparse indices and values must be non-empty and equal length")
+        if any(index < 0 for index in self.indices):
+            raise ValueError("sparse indices must be non-negative")
+        if tuple(sorted(set(self.indices))) != self.indices:
+            raise ValueError("sparse indices must be sorted and unique")
+        if any(not math.isfinite(value) or value == 0 for value in self.values):
+            raise ValueError("sparse values must be finite and non-zero")
+        return self
+
+
+class RetrievedCandidate(BaseModel):
+    """One typed candidate returned by an independent retrieval channel."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    point_id: UUID
+    channel: RetrievalChannel
+    rank: Annotated[int, Field(gt=0)]
+    score: float
+    payload: RetrievalPayload
+
+    @model_validator(mode="after")
+    def require_finite_score(self) -> Self:
+        """Do not let provider NaN/Infinity enter ranking or diagnostics."""
+
+        if not math.isfinite(self.score):
+            raise ValueError("candidate score must be finite")
+        return self
