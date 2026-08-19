@@ -17,8 +17,20 @@ class InvalidPdfError(PermanentIngestionError):
     """A PDF cannot be safely opened or interpreted as a document."""
 
 
+class InvalidImageError(PermanentIngestionError):
+    """An image cannot be decoded safely or does not match its declared type."""
+
+
 class OcrProviderError(TransientIngestionError):
     """The OCR provider is unavailable or failed during bounded processing."""
+
+
+class VisionProviderError(TransientIngestionError):
+    """The configured visual model failed during bounded processing."""
+
+
+class EmbeddingProviderError(TransientIngestionError):
+    """A visual or text embedding provider returned no usable vector."""
 
 
 class ArtifactStorageError(TransientIngestionError):

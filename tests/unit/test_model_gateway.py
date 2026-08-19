@@ -67,6 +67,17 @@ class FakeModelProvider:
         self.calls.append(f"image:{media_type}:{len(image)}:{prompt}")
         return "deterministic image analysis"
 
+    def analyze_image_structured(
+        self,
+        prompt: str,
+        image: bytes,
+        schema: type[StructuredResultT],
+        *,
+        media_type: str = "image/png",
+    ) -> StructuredResultT:
+        self.calls.append(f"structured-image:{media_type}:{len(image)}:{prompt}")
+        return schema.model_validate({"name": "deterministic visual"})
+
 
 def healthy_provider() -> FakeModelProvider:
     """Build a provider with every configured model available."""
@@ -93,11 +104,15 @@ def test_gateway_uses_injected_provider_without_ollama() -> None:
     assert gateway.generate_structured("topic", Topic).name == "deterministic topic"
     assert gateway.generate_embedding("hello") == [0.25, 0.5, 0.75]
     assert gateway.analyze_image("describe", b"image") == "deterministic image analysis"
+    assert gateway.analyze_image_structured("classify", b"image", Topic).name == (
+        "deterministic visual"
+    )
     assert provider.calls == [
         "text:concise:hello",
         "structured:None:topic",
         "embedding:hello",
         "image:image/png:5:describe",
+        "structured-image:image/png:5:classify",
     ]
 
 

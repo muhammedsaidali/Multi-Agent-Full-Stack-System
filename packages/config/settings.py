@@ -189,6 +189,35 @@ class DocumentProcessingSettings(BaseSettings):
         return value
 
 
+class MultimodalProcessingSettings(BaseSettings):
+    """Bounded image validation, thumbnail, OCR, and confidence settings."""
+
+    model_config = SettingsConfigDict(
+        case_sensitive=False,
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    multimodal_processing_enabled: bool = False
+    multimodal_processor_version: NonEmptyText = "multimodal-v1"
+    multimodal_thumbnail_max_pixels: Annotated[int, Field(ge=64, le=4096)] = 512
+    multimodal_image_max_pixels: Annotated[int, Field(gt=0, le=200_000_000)] = 40_000_000
+    multimodal_blur_variance_threshold: Annotated[float, Field(gt=0)] = 18.0
+    multimodal_low_confidence_threshold: Annotated[float, Field(ge=0, le=1)] = 0.55
+    multimodal_ocr_languages: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=3,
+            max_length=100,
+            pattern=r"^[A-Za-z0-9_+.-]+$",
+        ),
+    ] = "eng"
+    multimodal_ocr_timeout_seconds: Annotated[float, Field(gt=0, le=600)] = 120.0
+
+
 def _configuration_details(error: ValidationError) -> str:
     details: list[str] = []
     for item in error.errors(include_url=False):
@@ -249,6 +278,19 @@ def load_document_processing_settings(
     except ValidationError as error:
         details = _configuration_details(error)
         raise ConfigurationError(f"Invalid document-processing configuration: {details}") from error
+
+
+def load_multimodal_processing_settings(
+    *,
+    env_file: str | Path | None = ".env",
+) -> MultimodalProcessingSettings:
+    """Load visual-processing settings without unrelated service credentials."""
+
+    try:
+        return MultimodalProcessingSettings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as error:
+        details = _configuration_details(error)
+        raise ConfigurationError(f"Invalid multimodal configuration: {details}") from error
 
 
 @lru_cache(maxsize=1)

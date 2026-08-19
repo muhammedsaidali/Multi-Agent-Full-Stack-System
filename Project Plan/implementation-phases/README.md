@@ -34,7 +34,7 @@ Do not begin the next phase before the current phase is approved and merged.
 | 04 | [Object storage](phase-04-object-storage.md) | Secure, persistent file handling | Complete |
 | 05 | [Asynchronous ingestion](phase-05-asynchronous-ingestion.md) | Durable, non-blocking ingestion jobs | Complete |
 | 06 | [Document processing](phase-06-document-processing.md) | Page-traceable parsing and chunking | Complete |
-| 07 | [Multimodal processing](phase-07-multimodal-processing.md) | Searchable, retained visual evidence | Not started |
+| 07 | [Multimodal processing](phase-07-multimodal-processing.md) | Searchable, retained visual evidence | Ready for review |
 | 08 | [Hybrid retrieval](phase-08-hybrid-retrieval.md) | Measured dense/sparse retrieval and reranking | Not started |
 | 09 | [Grounded generation](phase-09-grounded-generation.md) | Evidence-bound answers and valid citations | Not started |
 | 10 | [Conversation memory](phase-10-conversation-memory.md) | Durable, isolated multi-turn context | Not started |

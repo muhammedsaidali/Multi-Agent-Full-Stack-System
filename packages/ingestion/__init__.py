@@ -13,21 +13,36 @@ from packages.ingestion.chunking import (
     PreparedChildChunk,
     PreparedParentChunk,
 )
+from packages.ingestion.embeddings import (
+    GatewayTextEmbedder,
+    ImageEmbedder,
+    PerceptualImageEmbedder,
+    TextEmbedder,
+)
 from packages.ingestion.errors import (
     ArtifactStorageError,
+    EmbeddingProviderError,
     IngestionCancelled,
     IngestionError,
+    InvalidImageError,
     InvalidPdfError,
     OcrProviderError,
     PermanentIngestionError,
     SourceStorageError,
     TransientIngestionError,
+    VisionProviderError,
 )
 from packages.ingestion.job_service import (
     CancellationResult,
     IngestionJobService,
     SubmissionResult,
 )
+from packages.ingestion.multimodal import (
+    MultimodalImageProcessor,
+    PreparedVisual,
+    VisionAnalysis,
+)
+from packages.ingestion.multimodal_stages import MultimodalProcessingStageHandlers
 from packages.ingestion.parsers import (
     DocumentParser,
     DocumentParseRequest,
@@ -62,6 +77,7 @@ from packages.ingestion.queue import (
     QueueHealth,
     QueueUnavailableError,
 )
+from packages.ingestion.visual_service import VisualAssetService, VisualProcessingResult
 
 __all__ = [
     "ArtifactStorageError",
@@ -73,8 +89,11 @@ __all__ = [
     "DocumentParseRequest",
     "DocumentParser",
     "DocumentProcessingStageHandlers",
+    "EmbeddingProviderError",
     "ExtractedPageImage",
     "ExtractedTable",
+    "GatewayTextEmbedder",
+    "ImageEmbedder",
     "InMemoryJobQueue",
     "IngestionCancelled",
     "IngestionError",
@@ -82,8 +101,11 @@ __all__ = [
     "IngestionOutcome",
     "IngestionPipeline",
     "IngestionSourceNotReadyError",
+    "InvalidImageError",
     "InvalidPdfError",
     "JobQueue",
+    "MultimodalImageProcessor",
+    "MultimodalProcessingStageHandlers",
     "OcrEngine",
     "OcrProviderError",
     "PageImageExtractor",
@@ -95,10 +117,12 @@ __all__ = [
     "PdfPageImageExtractor",
     "PdfPlumberTableExtractor",
     "PdfiumPageRenderer",
+    "PerceptualImageEmbedder",
     "PermanentIngestionError",
     "PreparedAsset",
     "PreparedChildChunk",
     "PreparedParentChunk",
+    "PreparedVisual",
     "QueueError",
     "QueueHealth",
     "QueueUnavailableError",
@@ -110,7 +134,12 @@ __all__ = [
     "SubmissionResult",
     "TableExtractor",
     "TesseractOcrEngine",
+    "TextEmbedder",
     "TransientIngestionError",
+    "VisionAnalysis",
+    "VisionProviderError",
+    "VisualAssetService",
+    "VisualProcessingResult",
     "create_celery_app",
     "normalize_text",
 ]
