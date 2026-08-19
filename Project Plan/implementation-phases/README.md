@@ -32,7 +32,7 @@ Do not begin the next phase before the current phase is approved and merged.
 | 02 | [Configuration and model gateway](phase-02-configuration-model-gateway.md) | Mockable, configured model access | Complete |
 | 03 | [PostgreSQL persistence](phase-03-postgresql-persistence.md) | Durable, tenant-owned domain state | Complete |
 | 04 | [Object storage](phase-04-object-storage.md) | Secure, persistent file handling | Complete |
-| 05 | [Asynchronous ingestion](phase-05-asynchronous-ingestion.md) | Durable, non-blocking ingestion jobs | Not started |
+| 05 | [Asynchronous ingestion](phase-05-asynchronous-ingestion.md) | Durable, non-blocking ingestion jobs | In progress |
 | 06 | [Document processing](phase-06-document-processing.md) | Page-traceable parsing and chunking | Not started |
 | 07 | [Multimodal processing](phase-07-multimodal-processing.md) | Searchable, retained visual evidence | Not started |
 | 08 | [Hybrid retrieval](phase-08-hybrid-retrieval.md) | Measured dense/sparse retrieval and reranking | Not started |
