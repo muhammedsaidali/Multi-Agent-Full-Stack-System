@@ -1,0 +1,13 @@
+{"query_id":"q01","dense":["noise-01a","noise-01b"],"sparse":["ev-q01","noise-01a"],"fused":["noise-01a","ev-q01"],"hybrid":["ev-q01","noise-01a"],"refused":false}
+{"query_id":"q02","dense":["ev-q02","noise-02a"],"sparse":["noise-02a","noise-02b"],"fused":["noise-02a","ev-q02"],"hybrid":["ev-q02","noise-02a"],"refused":false}
+{"query_id":"q03","dense":["ev-q03","noise-03a"],"sparse":["noise-03a","noise-03b"],"fused":["ev-q03","noise-03a"],"hybrid":["ev-q03","noise-03a"],"refused":false}
+{"query_id":"q04","dense":["ev-q04","noise-04a"],"sparse":["noise-04a","noise-04b"],"fused":["noise-04a","ev-q04"],"hybrid":["ev-q04","noise-04a"],"refused":false}
+{"query_id":"q05","dense":["noise-05a","noise-05b"],"sparse":["ev-q05","noise-05a"],"fused":["noise-05a","ev-q05"],"hybrid":["ev-q05","noise-05a"],"refused":false}
+{"query_id":"q06","dense":["ev-q06","noise-06a"],"sparse":["ev-q06","noise-06a"],"fused":["ev-q06","noise-06a"],"hybrid":["ev-q06","noise-06a"],"refused":false}
+{"query_id":"q07","dense":["ev-q07","noise-07a"],"sparse":["noise-07a","noise-07b"],"fused":["noise-07a","ev-q07"],"hybrid":["ev-q07","noise-07a"],"refused":false}
+{"query_id":"q08","dense":["noise-08a","noise-08b"],"sparse":["ev-q08","noise-08a"],"fused":["ev-q08","noise-08a"],"hybrid":["ev-q08","noise-08a"],"refused":false}
+{"query_id":"q09","dense":["ev-q09","noise-09a"],"sparse":["noise-09a","noise-09b"],"fused":["noise-09a","noise-09b","ev-q09"],"hybrid":["ev-q09","noise-09a"],"refused":false}
+{"query_id":"q10","dense":["ev-q10","noise-10a"],"sparse":["noise-10a","noise-10b"],"fused":["noise-10a","ev-q10"],"hybrid":["ev-q10","noise-10a"],"refused":false}
+{"query_id":"q11","dense":["noise-11a","noise-11b"],"sparse":["ev-q11","noise-11a"],"fused":["noise-11a","ev-q11"],"hybrid":["ev-q11","noise-11a"],"refused":false}
+{"query_id":"q12","dense":["noise-12a","noise-12b"],"sparse":["ev-q12","noise-12a"],"fused":["noise-12a","noise-12b","ev-q12"],"hybrid":["ev-q12","noise-12a"],"refused":false}
+{"query_id":"q13","dense":["noise-13a"],"sparse":["noise-13b"],"fused":["noise-13a","noise-13b"],"hybrid":[],"refused":true}
