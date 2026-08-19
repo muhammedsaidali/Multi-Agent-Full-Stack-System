@@ -13,5 +13,9 @@ class PermanentIngestionError(IngestionError):
     """An invalid or unrecoverable input failure that must not be retried."""
 
 
+class InvalidPdfError(PermanentIngestionError):
+    """A PDF cannot be safely opened or interpreted as a document."""
+
+
 class IngestionCancelled(IngestionError):
     """Internal cooperative stop raised when a durable cancellation is observed."""
