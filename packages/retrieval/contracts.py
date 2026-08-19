@@ -316,6 +316,7 @@ class HybridRetrievalResult(BaseModel):
 
     selection: ContextSelection
     diagnostics: HybridRetrievalDiagnostics
+    reranked_candidates: tuple[RerankedCandidate, ...]
 
     @model_validator(mode="after")
     def require_matching_selection_diagnostics(self) -> Self:
@@ -328,4 +329,7 @@ class HybridRetrievalResult(BaseModel):
             raise ValueError("selection and diagnostics decisions must match")
         if self.selection.consumed_tokens != self.diagnostics.consumed_tokens:
             raise ValueError("selection and diagnostics token counts must match")
+        reranked_ids = tuple(item.point_id for item in self.reranked_candidates)
+        if reranked_ids != self.diagnostics.reranked_point_ids:
+            raise ValueError("reranked candidates and diagnostics point identifiers must match")
         return self

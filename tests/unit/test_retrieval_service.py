@@ -205,6 +205,11 @@ def test_service_runs_complete_hybrid_flow_and_returns_diagnostics() -> None:
     assert result.diagnostics.dense_model_version == "dense-test-v1"
     assert result.diagnostics.sparse_model_version == "sparse-test-v1"
     assert result.diagnostics.reranker_model_version == "reranker-test-v1"
+    assert tuple(item.point_id for item in result.reranked_candidates) == (
+        dense_b.point_id,
+        sparse_visual.point_id,
+        dense_a.point_id,
+    )
     assert dense_encoder.queries == ["account threshold"]
     assert sparse_encoder.queries == ["account threshold"]
     assert store.calls[0] == ("dense", scope, DenseVectorKind.TEXT, 20)

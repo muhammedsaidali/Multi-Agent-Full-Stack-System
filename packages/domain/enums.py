@@ -122,3 +122,12 @@ class AgentStepStatus(StrEnum):
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     SKIPPED = "skipped"
+
+
+class RetrievalEventDecision(StrEnum):
+    """Why one measured retrieval returned or withheld evidence."""
+
+    ACCEPTED = "accepted"
+    EMPTY = "empty"
+    LOW_CONFIDENCE = "low_confidence"
+    BUDGET_EXHAUSTED = "budget_exhausted"

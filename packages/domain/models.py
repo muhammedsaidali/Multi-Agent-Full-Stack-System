@@ -34,6 +34,7 @@ from packages.domain.enums import (
     IngestionStage,
     MessageRole,
     PageExtractionMethod,
+    RetrievalEventDecision,
     UploadStatus,
     VisualAssetType,
     VisualProcessingStatus,
@@ -706,3 +707,125 @@ class Feedback(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     rating: Mapped[int] = mapped_column(Integer, nullable=False)
     comment: Mapped[str | None] = mapped_column(Text)
+
+
+class RetrievalEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One immutable, measured retrieval request within a workspace."""
+
+    __tablename__ = "retrieval_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "requested_by_user_id"],
+            ["workspace_members.workspace_id", "workspace_members.user_id"],
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        CheckConstraint("char_length(trim(query_text)) > 0", name="query_not_blank"),
+        CheckConstraint("dense_candidate_count >= 0", name="dense_count_nonnegative"),
+        CheckConstraint("sparse_candidate_count >= 0", name="sparse_count_nonnegative"),
+        CheckConstraint("fused_candidate_count >= 0", name="fused_count_nonnegative"),
+        CheckConstraint("reranked_candidate_count >= 0", name="reranked_count_nonnegative"),
+        CheckConstraint("selected_candidate_count >= 0", name="selected_count_nonnegative"),
+        CheckConstraint("consumed_tokens >= 0", name="consumed_tokens_nonnegative"),
+        CheckConstraint("token_budget > 0", name="token_budget_positive"),
+        CheckConstraint(
+            "min_relevance_score >= 0 AND min_relevance_score <= 1",
+            name="min_relevance_range",
+        ),
+        Index(
+            "ix_retrieval_events_workspace_id_requested_by_created_at",
+            "workspace_id",
+            "requested_by_user_id",
+            "created_at",
+        ),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    requested_by_user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    query_text: Mapped[str] = mapped_column(Text, nullable=False)
+    selected_document_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    selected_version_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    modalities: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    decision: Mapped[RetrievalEventDecision] = mapped_column(
+        Enum(RetrievalEventDecision, name="retrieval_event_decision"),
+        nullable=False,
+    )
+    dense_model_version: Mapped[str] = mapped_column(String(255), nullable=False)
+    sparse_model_version: Mapped[str] = mapped_column(String(255), nullable=False)
+    reranker_model_version: Mapped[str] = mapped_column(String(255), nullable=False)
+    dense_candidate_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    sparse_candidate_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    fused_candidate_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    reranked_candidate_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    selected_candidate_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    consumed_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    token_budget: Mapped[int] = mapped_column(Integer, nullable=False)
+    min_relevance_score: Mapped[float] = mapped_column(Float, nullable=False)
+    diagnostics: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class RetrievalHit(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One ordered reranked candidate captured without duplicating evidence text."""
+
+    __tablename__ = "retrieval_hits"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "retrieval_event_id"],
+            ["retrieval_events.workspace_id", "retrieval_events.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint(
+            "retrieval_event_id",
+            "point_id",
+            name="uq_retrieval_hits_event_point",
+        ),
+        UniqueConstraint(
+            "retrieval_event_id",
+            "rerank_rank",
+            name="uq_retrieval_hits_event_rerank_rank",
+        ),
+        CheckConstraint("modality IN ('text', 'visual')", name="modality_allowed"),
+        CheckConstraint("fused_rank > 0", name="fused_rank_positive"),
+        CheckConstraint("rerank_rank > 0", name="rerank_rank_positive"),
+        CheckConstraint("dense_rank IS NULL OR dense_rank > 0", name="dense_rank_positive"),
+        CheckConstraint("sparse_rank IS NULL OR sparse_rank > 0", name="sparse_rank_positive"),
+        CheckConstraint(
+            "selected_rank IS NULL OR selected_rank > 0", name="selected_rank_positive"
+        ),
+        CheckConstraint("rrf_score > 0", name="rrf_score_positive"),
+        CheckConstraint(
+            "rerank_score >= 0 AND rerank_score <= 1",
+            name="rerank_score_range",
+        ),
+        CheckConstraint(
+            "(selected AND selected_rank IS NOT NULL) OR (NOT selected AND selected_rank IS NULL)",
+            name="selection_consistent",
+        ),
+        Index(
+            "ix_retrieval_hits_workspace_id_event_rerank_rank",
+            "workspace_id",
+            "retrieval_event_id",
+            "rerank_rank",
+        ),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    retrieval_event_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    point_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    evidence_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    parent_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_version_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_page_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
+    modality: Mapped[str] = mapped_column(String(20), nullable=False)
+    dense_rank: Mapped[int | None] = mapped_column(Integer)
+    sparse_rank: Mapped[int | None] = mapped_column(Integer)
+    fused_rank: Mapped[int] = mapped_column(Integer, nullable=False)
+    rerank_rank: Mapped[int] = mapped_column(Integer, nullable=False)
+    selected_rank: Mapped[int | None] = mapped_column(Integer)
+    dense_score: Mapped[float | None] = mapped_column(Float)
+    sparse_score: Mapped[float | None] = mapped_column(Float)
+    rrf_score: Mapped[float] = mapped_column(Float, nullable=False)
+    rerank_score: Mapped[float] = mapped_column(Float, nullable=False)
+    selected: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    payload_snapshot: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)

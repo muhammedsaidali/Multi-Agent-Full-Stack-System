@@ -20,6 +20,8 @@ EXPECTED_TABLES = {
     "feedback",
     "ingestion_jobs",
     "messages",
+    "retrieval_events",
+    "retrieval_hits",
     "users",
     "visual_assets",
     "workspace_members",
@@ -30,7 +32,7 @@ WORKSPACE_SCOPED_TABLES = EXPECTED_TABLES - {"users", "workspaces"}
 
 
 def test_schema_contains_every_planned_entity() -> None:
-    """All 14 explicitly planned Phase 03 entities have durable tables."""
+    """All planned entities through Phase 08 have durable tables."""
 
     assert set(Base.metadata.tables) == EXPECTED_TABLES
 

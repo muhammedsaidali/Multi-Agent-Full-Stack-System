@@ -129,4 +129,8 @@ class HybridRetrievalService:
             decision=selection.decision,
             consumed_tokens=selection.consumed_tokens,
         )
-        return HybridRetrievalResult(selection=selection, diagnostics=diagnostics)
+        return HybridRetrievalResult(
+            selection=selection,
+            diagnostics=diagnostics,
+            reranked_candidates=reranked,
+        )
