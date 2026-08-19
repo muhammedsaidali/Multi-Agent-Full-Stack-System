@@ -1,0 +1,17 @@
+"""Controlled ingestion failures classified by retry behavior."""
+
+
+class IngestionError(RuntimeError):
+    """Base class for controlled ingestion failures."""
+
+
+class TransientIngestionError(IngestionError):
+    """A temporary provider failure that may be retried within the configured limit."""
+
+
+class PermanentIngestionError(IngestionError):
+    """An invalid or unrecoverable input failure that must not be retried."""
+
+
+class IngestionCancelled(IngestionError):
+    """Internal cooperative stop raised when a durable cancellation is observed."""

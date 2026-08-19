@@ -14,6 +14,7 @@ from packages.domain.enums import (
 from packages.domain.exceptions import (
     DuplicateEntityError,
     EntityNotFoundError,
+    IngestionSourceNotReadyError,
     PersistenceError,
     WorkspaceAccessError,
 )
@@ -54,6 +55,7 @@ __all__ = [
     "Feedback",
     "IngestionJob",
     "IngestionJobStatus",
+    "IngestionSourceNotReadyError",
     "IngestionStage",
     "Message",
     "MessageRole",

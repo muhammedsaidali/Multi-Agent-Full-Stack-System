@@ -24,3 +24,7 @@ class WorkspaceAccessError(PersistenceError):
 
     def __init__(self) -> None:
         super().__init__("user is not a member of this workspace")
+
+
+class IngestionSourceNotReadyError(PersistenceError):
+    """Raised when a document version cannot enter the ingestion queue."""
