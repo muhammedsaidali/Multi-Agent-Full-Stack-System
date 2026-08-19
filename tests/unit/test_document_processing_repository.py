@@ -11,13 +11,20 @@ import pytest
 from sqlalchemy import Engine, create_engine, event, func, select
 
 from packages.domain import (
+    Asset,
+    AssetKind,
     Base,
     DocumentChildChunk,
     DocumentPage,
     DocumentParentChunk,
     PageExtractionMethod,
 )
-from packages.ingestion import ParentChildDocumentChunker, ParsedDocument, ParsedPage
+from packages.ingestion import (
+    ParentChildDocumentChunker,
+    ParsedDocument,
+    ParsedPage,
+    PreparedAsset,
+)
 from packages.storage import (
     InMemoryObjectStorage,
     UploadService,
@@ -105,18 +112,38 @@ def test_replace_persists_exact_page_parent_child_graph(database_engine: Engine)
         "Second page remains completely separate from the first.",
     )
     prepared = chunk(parsed)
+    asset = PreparedAsset(
+        workspace_id=parsed.workspace_id,
+        document_id=parsed.document_id,
+        document_version_id=parsed.document_version_id,
+        page_number=1,
+        kind=AssetKind.PAGE_IMAGE,
+        object_key="derived/page-1.png",
+        media_type="image/png",
+        sha256="1" * 64,
+        size_bytes=128,
+    )
     factory = create_session_factory(database_engine)
 
     with session_scope(factory) as session:
-        result = DocumentProcessingRepository(session).replace(parsed=parsed, chunked=prepared)
+        result = DocumentProcessingRepository(session).replace(
+            parsed=parsed,
+            chunked=prepared,
+            assets=(asset,),
+        )
 
     assert result.page_count == 2
     assert result.parent_count == len(prepared.parents)
     assert result.child_count == len(prepared.children)
+    assert result.asset_count == 1
     with session_scope(factory) as session:
         pages = {page.id: page for page in session.scalars(select(DocumentPage))}
         parents = {parent.id: parent for parent in session.scalars(select(DocumentParentChunk))}
         children = list(session.scalars(select(DocumentChildChunk)))
+        stored_asset = session.scalar(select(Asset))
+        assert stored_asset is not None
+        assert stored_asset.document_page_id in pages
+        assert pages[stored_asset.document_page_id].page_number == 1
         assert len(children) == len(prepared.children)
         for child in children:
             parent = parents[child.parent_chunk_id]

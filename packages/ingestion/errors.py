@@ -21,5 +21,9 @@ class OcrProviderError(TransientIngestionError):
     """The OCR provider is unavailable or failed during bounded processing."""
 
 
+class ArtifactStorageError(TransientIngestionError):
+    """A derived page or table asset could not be stored durably."""
+
+
 class IngestionCancelled(IngestionError):
     """Internal cooperative stop raised when a durable cancellation is observed."""

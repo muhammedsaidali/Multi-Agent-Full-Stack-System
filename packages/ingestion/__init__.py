@@ -1,6 +1,10 @@
 """Durable asynchronous document-ingestion boundaries."""
 
 from packages.domain import IngestionSourceNotReadyError
+from packages.ingestion.artifact_service import (
+    DocumentArtifactService,
+    PreparedAsset,
+)
 from packages.ingestion.celery_queue import CeleryJobQueue, create_celery_app
 from packages.ingestion.chunking import (
     ChunkedDocument,
@@ -10,6 +14,7 @@ from packages.ingestion.chunking import (
     PreparedParentChunk,
 )
 from packages.ingestion.errors import (
+    ArtifactStorageError,
     IngestionCancelled,
     IngestionError,
     InvalidPdfError,
@@ -57,9 +62,11 @@ from packages.ingestion.queue import (
 )
 
 __all__ = [
+    "ArtifactStorageError",
     "CancellationResult",
     "CeleryJobQueue",
     "ChunkedDocument",
+    "DocumentArtifactService",
     "DocumentChunker",
     "DocumentParseRequest",
     "DocumentParser",
@@ -86,6 +93,7 @@ __all__ = [
     "PdfPlumberTableExtractor",
     "PdfiumPageRenderer",
     "PermanentIngestionError",
+    "PreparedAsset",
     "PreparedChildChunk",
     "PreparedParentChunk",
     "QueueError",

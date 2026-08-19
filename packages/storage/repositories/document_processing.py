@@ -10,6 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from packages.domain import (
+    Asset,
     DocumentChildChunk,
     DocumentPage,
     DocumentParentChunk,
@@ -18,6 +19,7 @@ from packages.domain import (
 )
 
 if TYPE_CHECKING:
+    from packages.ingestion.artifact_service import PreparedAsset
     from packages.ingestion.chunking import ChunkedDocument
     from packages.ingestion.parsers import ParsedDocument
 
@@ -28,6 +30,7 @@ class ProcessingPersistenceResult:
     page_count: int
     parent_count: int
     child_count: int
+    asset_count: int
 
 
 class DocumentProcessingRepository:
@@ -41,10 +44,11 @@ class DocumentProcessingRepository:
         *,
         parsed: ParsedDocument,
         chunked: ChunkedDocument,
+        assets: tuple[PreparedAsset, ...] = (),
     ) -> ProcessingPersistenceResult:
         """Atomically replace derived records, making retries duplicate-safe."""
 
-        self._validate_graph(parsed, chunked)
+        self._validate_graph(parsed, chunked, assets)
         version = self._session.scalar(
             select(DocumentVersion).where(
                 DocumentVersion.workspace_id == parsed.workspace_id,
@@ -118,16 +122,34 @@ class DocumentProcessingRepository:
                     chunker_version=child.chunker_version,
                 )
             )
+        for asset in assets:
+            self._session.add(
+                Asset(
+                    workspace_id=asset.workspace_id,
+                    document_version_id=asset.document_version_id,
+                    document_page_id=pages_by_number[asset.page_number].id,
+                    kind=asset.kind,
+                    object_key=asset.object_key,
+                    media_type=asset.media_type,
+                    sha256=asset.sha256,
+                    size_bytes=asset.size_bytes,
+                )
+            )
         self._session.flush()
         return ProcessingPersistenceResult(
             document_version_id=parsed.document_version_id,
             page_count=len(parsed.pages),
             parent_count=len(chunked.parents),
             child_count=len(chunked.children),
+            asset_count=len(assets),
         )
 
     @staticmethod
-    def _validate_graph(parsed: ParsedDocument, chunked: ChunkedDocument) -> None:
+    def _validate_graph(
+        parsed: ParsedDocument,
+        chunked: ChunkedDocument,
+        assets: tuple[PreparedAsset, ...],
+    ) -> None:
         identity = (parsed.workspace_id, parsed.document_id, parsed.document_version_id)
         if identity != (
             chunked.workspace_id,
@@ -157,3 +179,10 @@ class DocumentProcessingRepository:
                 raise ValueError("child and parent pages must match")
             if (child.workspace_id, child.document_id, child.document_version_id) != identity:
                 raise ValueError("child chunk identity must match the parsed document")
+        for asset in assets:
+            if asset.page_number not in valid_pages:
+                raise ValueError("asset references an unknown page")
+            if (asset.workspace_id, asset.document_id, asset.document_version_id) != identity:
+                raise ValueError("asset identity must match the parsed document")
+            if len(asset.sha256) != 64 or asset.size_bytes < 0:
+                raise ValueError("asset metadata is invalid")
