@@ -40,6 +40,27 @@ class AssetKind(StrEnum):
     OTHER = "other"
 
 
+class VisualAssetType(StrEnum):
+    """The processing path selected for one retained visual."""
+
+    PHOTOGRAPH = "photograph"
+    SCREENSHOT = "screenshot"
+    CHART = "chart"
+    TABLE = "table"
+    DIAGRAM = "diagram"
+    PDF_IMAGE = "pdf_image"
+
+
+class VisualProcessingStatus(StrEnum):
+    """The confidence-aware outcome of visual enrichment."""
+
+    PENDING = "pending"
+    READY = "ready"
+    LOW_CONFIDENCE = "low_confidence"
+    UNREADABLE = "unreadable"
+    FAILED = "failed"
+
+
 class PageExtractionMethod(StrEnum):
     """How the canonical text for one document page was obtained."""
 

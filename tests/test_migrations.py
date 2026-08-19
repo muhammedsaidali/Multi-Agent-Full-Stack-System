@@ -42,6 +42,8 @@ def test_initial_upgrade_renders_every_domain_table_and_enum() -> None:
         "upload_status",
         "ingestion_stage",
         "page_extraction_method",
+        "visual_asset_type",
+        "visual_processing_status",
     ):
         assert f"CREATE TYPE {enum_name}" in sql
 
@@ -64,6 +66,8 @@ def test_initial_downgrade_renders_complete_cleanup() -> None:
         "upload_status",
         "ingestion_stage",
         "page_extraction_method",
+        "visual_asset_type",
+        "visual_processing_status",
     ):
         assert f"DROP TYPE {enum_name}" in sql
 
@@ -110,6 +114,21 @@ def test_phase06_downgrade_removes_traceable_chunk_schema() -> None:
     assert "DROP TABLE document_parent_chunks" in sql
     assert "DROP COLUMN extraction_method" in sql
     assert "DROP TYPE page_extraction_method" in sql
+
+
+def test_phase07_downgrade_removes_multimodal_schema() -> None:
+    """Phase 07 rollback removes visual metadata and restores the prior asset key."""
+
+    sql = run_alembic(
+        "downgrade",
+        "0005_multimodal_processing:0004_document_processing",
+        "--sql",
+    )
+
+    assert "DROP TABLE visual_assets" in sql
+    assert "DROP TYPE visual_processing_status" in sql
+    assert "DROP TYPE visual_asset_type" in sql
+    assert "DROP CONSTRAINT uq_assets_workspace_version_id" in sql
 
 
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:

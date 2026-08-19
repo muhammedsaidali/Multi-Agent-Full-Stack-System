@@ -21,6 +21,7 @@ EXPECTED_TABLES = {
     "ingestion_jobs",
     "messages",
     "users",
+    "visual_assets",
     "workspace_members",
     "workspaces",
 }
@@ -66,6 +67,7 @@ def test_child_foreign_keys_include_workspace_boundary() -> None:
         "document_versions": {"workspace_id", "document_id"},
         "document_pages": {"workspace_id", "document_version_id"},
         "document_parent_chunks": {"workspace_id", "document_version_id", "document_page_id"},
+        "visual_assets": {"workspace_id", "document_version_id"},
         "messages": {"workspace_id", "conversation_id"},
         "agent_steps": {"workspace_id", "agent_run_id"},
     }

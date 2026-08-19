@@ -10,6 +10,8 @@ from packages.domain.enums import (
     MessageRole,
     PageExtractionMethod,
     UploadStatus,
+    VisualAssetType,
+    VisualProcessingStatus,
     WorkspaceRole,
 )
 from packages.domain.exceptions import (
@@ -35,6 +37,7 @@ from packages.domain.models import (
     IngestionJob,
     Message,
     User,
+    VisualAsset,
     Workspace,
     WorkspaceMember,
 )
@@ -68,6 +71,9 @@ __all__ = [
     "PersistenceError",
     "UploadStatus",
     "User",
+    "VisualAsset",
+    "VisualAssetType",
+    "VisualProcessingStatus",
     "Workspace",
     "WorkspaceAccessError",
     "WorkspaceMember",

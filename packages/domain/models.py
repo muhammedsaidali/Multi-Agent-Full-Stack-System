@@ -35,6 +35,8 @@ from packages.domain.enums import (
     MessageRole,
     PageExtractionMethod,
     UploadStatus,
+    VisualAssetType,
+    VisualProcessingStatus,
     WorkspaceRole,
 )
 
@@ -357,13 +359,24 @@ class Asset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             ondelete="CASCADE",
         ),
         ForeignKeyConstraint(
-            ["workspace_id", "document_page_id"],
-            ["document_pages.workspace_id", "document_pages.id"],
+            ["workspace_id", "document_version_id", "document_page_id"],
+            [
+                "document_pages.workspace_id",
+                "document_pages.document_version_id",
+                "document_pages.id",
+            ],
             ondelete="CASCADE",
         ),
         UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint(
+            "workspace_id",
+            "document_version_id",
+            "id",
+            name="uq_assets_workspace_version_id",
+        ),
         CheckConstraint("char_length(trim(object_key)) > 0", name="object_key_not_blank"),
         CheckConstraint("size_bytes >= 0", name="size_nonnegative"),
+        CheckConstraint("char_length(sha256) = 64", name="sha256_length"),
         Index("ix_assets_workspace_id_document_version_id", "workspace_id", "document_version_id"),
     )
 
@@ -375,6 +388,94 @@ class Asset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     media_type: Mapped[str] = mapped_column(String(255), nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class VisualAsset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One traceable occurrence of an enriched visual evidence item."""
+
+    __tablename__ = "visual_assets"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "document_version_id"],
+            ["document_versions.workspace_id", "document_versions.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "document_version_id", "document_page_id"],
+            [
+                "document_pages.workspace_id",
+                "document_pages.document_version_id",
+                "document_pages.id",
+            ],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "document_version_id", "original_asset_id"],
+            ["assets.workspace_id", "assets.document_version_id", "assets.id"],
+            name="fk_visual_assets_original_asset",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "document_version_id", "thumbnail_asset_id"],
+            ["assets.workspace_id", "assets.document_version_id", "assets.id"],
+            name="fk_visual_assets_thumbnail_asset",
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint("workspace_id", "id"),
+        CheckConstraint("char_length(sha256) = 64", name="sha256_length"),
+        CheckConstraint("width_pixels > 0", name="width_positive"),
+        CheckConstraint("height_pixels > 0", name="height_positive"),
+        CheckConstraint(
+            "confidence IS NULL OR (confidence >= 0 AND confidence <= 1)",
+            name="confidence_range",
+        ),
+        CheckConstraint(
+            "thumbnail_asset_id IS NULL OR thumbnail_asset_id <> original_asset_id",
+            name="thumbnail_distinct",
+        ),
+        CheckConstraint(
+            "failure_reason IS NULL OR char_length(trim(failure_reason)) > 0",
+            name="failure_reason_not_blank",
+        ),
+        Index("ix_visual_assets_workspace_id_sha256", "workspace_id", "sha256"),
+        Index(
+            "ix_visual_assets_workspace_id_document_version_id",
+            "workspace_id",
+            "document_version_id",
+        ),
+        Index("ix_visual_assets_workspace_id_status", "workspace_id", "status"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_version_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_page_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
+    original_asset_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    thumbnail_asset_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
+    visual_type: Mapped[VisualAssetType] = mapped_column(
+        Enum(VisualAssetType, name="visual_asset_type"),
+        nullable=False,
+    )
+    status: Mapped[VisualProcessingStatus] = mapped_column(
+        Enum(VisualProcessingStatus, name="visual_processing_status"),
+        nullable=False,
+        default=VisualProcessingStatus.PENDING,
+    )
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    media_type: Mapped[str] = mapped_column(String(255), nullable=False)
+    width_pixels: Mapped[int] = mapped_column(Integer, nullable=False)
+    height_pixels: Mapped[int] = mapped_column(Integer, nullable=False)
+    ocr_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    vision_description: Mapped[str | None] = mapped_column(Text)
+    structured_output: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
+    confidence: Mapped[float | None] = mapped_column(Float)
+    image_embedding: Mapped[list[float] | None] = mapped_column(JSON)
+    text_embedding: Mapped[list[float] | None] = mapped_column(JSON)
+    processor_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    vision_model_version: Mapped[str | None] = mapped_column(String(255))
+    ocr_model_version: Mapped[str | None] = mapped_column(String(255))
+    image_embedding_model_version: Mapped[str | None] = mapped_column(String(255))
+    text_embedding_model_version: Mapped[str | None] = mapped_column(String(255))
+    failure_reason: Mapped[str | None] = mapped_column(Text)
 
 
 class IngestionJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
