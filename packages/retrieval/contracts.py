@@ -180,3 +180,27 @@ class RetrievedCandidate(BaseModel):
         if not math.isfinite(self.score):
             raise ValueError("candidate score must be finite")
         return self
+
+
+class FusedCandidate(BaseModel):
+    """One candidate with inspectable per-channel ranks and RRF score."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    point_id: UUID
+    payload: RetrievalPayload
+    rrf_score: Annotated[float, Field(gt=0)]
+    channel_ranks: dict[RetrievalChannel, Annotated[int, Field(gt=0)]]
+    channel_scores: dict[RetrievalChannel, float]
+
+    @model_validator(mode="after")
+    def require_valid_diagnostics(self) -> Self:
+        """Keep ranks/scores aligned and finite for later diagnostics."""
+
+        if not self.channel_ranks or self.channel_ranks.keys() != self.channel_scores.keys():
+            raise ValueError("fused channel ranks and scores must have matching keys")
+        if not math.isfinite(self.rrf_score) or any(
+            not math.isfinite(score) for score in self.channel_scores.values()
+        ):
+            raise ValueError("fused scores must be finite")
+        return self
