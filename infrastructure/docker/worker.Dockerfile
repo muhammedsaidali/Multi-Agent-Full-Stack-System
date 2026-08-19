@@ -6,6 +6,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends tesseract-ocr \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY pyproject.toml README.md ./
 COPY apps ./apps
 COPY evaluations ./evaluations
@@ -14,4 +18,3 @@ COPY packages ./packages
 RUN python -m pip install --no-cache-dir .
 
 CMD ["celery", "-A", "apps.worker.main:celery_app", "worker", "--loglevel=INFO", "--concurrency=1"]
-

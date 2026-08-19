@@ -17,5 +17,9 @@ class InvalidPdfError(PermanentIngestionError):
     """A PDF cannot be safely opened or interpreted as a document."""
 
 
+class OcrProviderError(TransientIngestionError):
+    """The OCR provider is unavailable or failed during bounded processing."""
+
+
 class IngestionCancelled(IngestionError):
     """Internal cooperative stop raised when a durable cancellation is observed."""

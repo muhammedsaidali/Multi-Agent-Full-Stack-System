@@ -43,6 +43,30 @@ class ParsedDocument:
     pages: tuple[ParsedPage, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class RenderedPage:
+    page_number: int
+    png_bytes: bytes
+    width_pixels: int
+    height_pixels: int
+
+
 class DocumentParser(Protocol):
     def parse(self, request: DocumentParseRequest) -> ParsedDocument:
         """Parse one immutable document version into ordered source pages."""
+
+
+class PageRenderer(Protocol):
+    def render(
+        self,
+        request: DocumentParseRequest,
+        *,
+        page_number: int,
+        dpi: int,
+    ) -> RenderedPage:
+        """Rasterize exactly one source page for extraction or retention."""
+
+
+class OcrEngine(Protocol):
+    def extract_text(self, image_bytes: bytes, *, languages: str) -> str:
+        """Return UTF-8 text recognized from one rendered page image."""

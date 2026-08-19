@@ -162,6 +162,7 @@ class DocumentProcessingSettings(BaseSettings):
             pattern=r"^[A-Za-z0-9_+.-]+$",
         ),
     ] = "eng"
+    document_ocr_timeout_seconds: Annotated[float, Field(gt=0, le=600)] = 120.0
     document_pdf_render_dpi: Annotated[int, Field(ge=72, le=600)] = 150
     document_parent_chunk_max_characters: Annotated[int, Field(gt=0)] = 2000
     document_child_chunk_max_characters: Annotated[int, Field(gt=0)] = 800
