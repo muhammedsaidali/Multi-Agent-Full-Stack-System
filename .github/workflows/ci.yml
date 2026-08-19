@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   postgresql:
-    name: PostgreSQL, MinIO, and Redis acceptance
+    name: PostgreSQL, MinIO, Redis, and Qdrant acceptance
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -46,6 +46,7 @@ jobs:
       RUN_INGESTION_TESTS: "1"
       RUN_DOCUMENT_PROCESSING_TESTS: "1"
       RUN_MULTIMODAL_TESTS: "1"
+      RUN_QDRANT_TESTS: "1"
       REDIS_URL: redis://127.0.0.1:6379/0
       INGESTION_QUEUE_NAME: ingestion
       INGESTION_WORKER_HEALTH_TIMEOUT_SECONDS: "2"
@@ -53,6 +54,7 @@ jobs:
       STORAGE_ACCESS_KEY: phase04-access
       STORAGE_SECRET_KEY: phase04-secret-key
       STORAGE_BUCKET: phase04-files
+      QDRANT_URL: http://127.0.0.1:6333
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -90,6 +92,19 @@ jobs:
           done
           docker logs phase04-minio
           exit 1
+      - name: Start pinned Qdrant service
+        run: |
+          docker run --detach --name phase08-qdrant \
+            --publish 6333:6333 \
+            qdrant/qdrant:v1.18.2
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:6333/healthz; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs phase08-qdrant
+          exit 1
       - name: Run live PostgreSQL acceptance tests
         run: python -m pytest tests/integration/test_postgresql_persistence.py -v
       - name: Run live object-storage acceptance tests
@@ -100,9 +115,11 @@ jobs:
         run: python -m pytest tests/integration/test_document_processing_acceptance.py -v
       - name: Run live multimodal-processing acceptance tests
         run: python -m pytest tests/integration/test_multimodal_processing_acceptance.py -v
-      - name: Stop MinIO service
+      - name: Run live Qdrant hybrid-retrieval acceptance tests
+        run: python -m pytest tests/integration/test_qdrant_retrieval_acceptance.py -v
+      - name: Stop MinIO and Qdrant services
         if: always()
-        run: docker rm --force phase04-minio
+        run: docker rm --force phase04-minio phase08-qdrant || true
 
   python:
     name: Python ${{ matrix.python-version }}
