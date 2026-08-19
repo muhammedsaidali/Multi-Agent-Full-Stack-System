@@ -10,6 +10,7 @@ from qdrant_client import QdrantClient, models
 
 from packages.config import RetrievalSettings
 from packages.retrieval import (
+    DenseVectorKind,
     EvidenceModality,
     RetrievalPayload,
     RetrievalScope,
@@ -196,6 +197,35 @@ def test_sparse_search_returns_exact_lexical_match_inside_scope() -> None:
 
     assert [candidate.point_id for candidate in results] == [expected.point_id]
     assert results[0].payload.content == expected.content
+
+
+def test_text_dense_vector_can_retrieve_visual_descriptions_separately() -> None:
+    store = _store()
+    visual = _visual_payload(15)
+    store.upsert(
+        visual,
+        text_dense=(1.0, 0.0, 0.0),
+        image_dense=(0.0, 1.0),
+    )
+    scope = RetrievalScope(
+        user_id=USER_A,
+        workspace_id=WORKSPACE_A,
+        modalities=frozenset({EvidenceModality.VISUAL}),
+    )
+
+    text_results = store.dense_search(
+        (1.0, 0.0, 0.0),
+        scope=scope,
+        vector_kind=DenseVectorKind.TEXT,
+    )
+    image_results = store.dense_search(
+        (0.0, 1.0),
+        scope=scope,
+        vector_kind=DenseVectorKind.IMAGE,
+    )
+
+    assert [item.point_id for item in text_results] == [visual.point_id]
+    assert [item.point_id for item in image_results] == [visual.point_id]
 
 
 def test_dense_ties_are_stably_ordered_by_point_identifier() -> None:

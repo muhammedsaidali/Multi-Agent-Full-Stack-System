@@ -11,6 +11,7 @@ from qdrant_client import QdrantClient, models
 
 from packages.config import RetrievalSettings
 from packages.retrieval import (
+    DenseVectorKind,
     EvidenceModality,
     RetrievalChannel,
     RetrievalPayload,
@@ -142,12 +143,12 @@ class QdrantVectorStore:
         vector: Sequence[float],
         *,
         scope: RetrievalScope,
-        modality: EvidenceModality = EvidenceModality.TEXT,
+        vector_kind: DenseVectorKind = DenseVectorKind.TEXT,
         limit: int | None = None,
     ) -> tuple[RetrievedCandidate, ...]:
         """Retrieve one deterministic, tenant-filtered dense candidate pool."""
 
-        if modality is EvidenceModality.TEXT:
+        if vector_kind is DenseVectorKind.TEXT:
             vector_name = self._settings.qdrant_text_dense_vector_name
             expected_size = self._settings.qdrant_text_dense_vector_size
         else:

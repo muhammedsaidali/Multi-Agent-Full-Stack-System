@@ -251,6 +251,7 @@ class RetrievalSettings(BaseSettings):
     retrieval_candidate_pool_size: Annotated[int, Field(ge=5, le=1000)] = 20
     retrieval_fused_candidate_limit: Annotated[int, Field(ge=1, le=1000)] = 20
     retrieval_rrf_rank_constant: Annotated[int, Field(gt=0, le=10_000)] = 60
+    retrieval_sparse_hash_buckets: Annotated[int, Field(ge=1024, le=2_147_483_647)] = 1_048_576
     retrieval_context_budget: Annotated[int, Field(gt=0, le=1_000_000)] = 6000
     retrieval_min_relevance_score: Annotated[float, Field(ge=0, le=1)] = 0.2
 

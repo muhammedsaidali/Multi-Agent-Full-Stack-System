@@ -2,8 +2,11 @@
 
 from packages.retrieval.contracts import (
     ContextSelection,
+    DenseVectorKind,
     EvidenceModality,
     FusedCandidate,
+    HybridRetrievalDiagnostics,
+    HybridRetrievalResult,
     RerankedCandidate,
     RetrievalChannel,
     RetrievalDecision,
@@ -20,13 +23,21 @@ from packages.retrieval.reranker import (
     RerankingError,
     rerank_candidates,
 )
+from packages.retrieval.service import HybridRetrievalError, HybridRetrievalService
+from packages.retrieval.sparse import HashedTermFrequencyEncoder, SparseEncodingError
 
 __all__ = [
     "ContextSelection",
     "ContextSelectionError",
+    "DenseVectorKind",
     "EvidenceModality",
     "FusedCandidate",
     "GatewayPairwiseScorer",
+    "HashedTermFrequencyEncoder",
+    "HybridRetrievalDiagnostics",
+    "HybridRetrievalError",
+    "HybridRetrievalResult",
+    "HybridRetrievalService",
     "PairwiseScorer",
     "RerankedCandidate",
     "RerankingError",
@@ -35,6 +46,7 @@ __all__ = [
     "RetrievalPayload",
     "RetrievalScope",
     "RetrievedCandidate",
+    "SparseEncodingError",
     "SparseVectorValues",
     "deduplicate_by_parent",
     "reciprocal_rank_fusion",

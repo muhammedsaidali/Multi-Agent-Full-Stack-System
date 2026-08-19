@@ -17,6 +17,7 @@ RETRIEVAL_VARIABLES = (
     "RETRIEVAL_CANDIDATE_POOL_SIZE",
     "RETRIEVAL_FUSED_CANDIDATE_LIMIT",
     "RETRIEVAL_RRF_RANK_CONSTANT",
+    "RETRIEVAL_SPARSE_HASH_BUCKETS",
     "RETRIEVAL_CONTEXT_BUDGET",
     "RETRIEVAL_MIN_RELEVANCE_SCORE",
 )
@@ -45,6 +46,7 @@ def test_default_retrieval_settings_define_named_vector_boundary(
     assert settings.retrieval_candidate_pool_size == 20
     assert settings.retrieval_fused_candidate_limit == 20
     assert settings.retrieval_rrf_rank_constant == 60
+    assert settings.retrieval_sparse_hash_buckets == 1_048_576
     assert settings.retrieval_context_budget == 6000
     assert settings.retrieval_min_relevance_score == 0.2
 
@@ -72,6 +74,7 @@ def test_retrieval_settings_load_without_unrelated_credentials(
         ("RETRIEVAL_CANDIDATE_POOL_SIZE", "4"),
         ("RETRIEVAL_FUSED_CANDIDATE_LIMIT", "0"),
         ("RETRIEVAL_RRF_RANK_CONSTANT", "0"),
+        ("RETRIEVAL_SPARSE_HASH_BUCKETS", "1023"),
         ("RETRIEVAL_CONTEXT_BUDGET", "0"),
         ("RETRIEVAL_MIN_RELEVANCE_SCORE", "1.1"),
     ],

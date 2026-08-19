@@ -23,6 +23,13 @@ class EvidenceModality(StrEnum):
     VISUAL = "visual"
 
 
+class DenseVectorKind(StrEnum):
+    """The named dense representation queried independently of evidence modality."""
+
+    TEXT = "text"
+    IMAGE = "image"
+
+
 class RetrievalChannel(StrEnum):
     """The independently diagnosable candidate source."""
 
@@ -270,4 +277,55 @@ class ContextSelection(BaseModel):
             raise ValueError("accepted selection requires evidence")
         if self.decision is not RetrievalDecision.ACCEPTED and self.candidates:
             raise ValueError("refusal selection cannot contain evidence")
+        return self
+
+
+class HybridRetrievalDiagnostics(BaseModel):
+    """Inspectable stage outputs and model versions for one retrieval."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    dense_model_version: StableIdentity
+    sparse_model_version: StableIdentity
+    reranker_model_version: StableIdentity
+    dense_point_ids: tuple[UUID, ...]
+    sparse_point_ids: tuple[UUID, ...]
+    fused_point_ids: tuple[UUID, ...]
+    deduplicated_point_ids: tuple[UUID, ...]
+    reranked_point_ids: tuple[UUID, ...]
+    selected_point_ids: tuple[UUID, ...]
+    modality_candidate_counts: dict[EvidenceModality, Annotated[int, Field(ge=0)]]
+    decision: RetrievalDecision
+    consumed_tokens: Annotated[int, Field(ge=0)]
+
+    @model_validator(mode="after")
+    def require_complete_modality_counts(self) -> Self:
+        """Always report text and visual counts separately."""
+
+        if set(self.modality_candidate_counts) != set(EvidenceModality):
+            raise ValueError("diagnostics must contain every evidence modality count")
+        if len(set(self.selected_point_ids)) != len(self.selected_point_ids):
+            raise ValueError("selected diagnostic identifiers must be unique")
+        return self
+
+
+class HybridRetrievalResult(BaseModel):
+    """Safe selected evidence plus complete stage diagnostics."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    selection: ContextSelection
+    diagnostics: HybridRetrievalDiagnostics
+
+    @model_validator(mode="after")
+    def require_matching_selection_diagnostics(self) -> Self:
+        """Prevent stored diagnostics from diverging from returned evidence."""
+
+        selected_ids = tuple(item.point_id for item in self.selection.candidates)
+        if selected_ids != self.diagnostics.selected_point_ids:
+            raise ValueError("selection and diagnostics point identifiers must match")
+        if self.selection.decision is not self.diagnostics.decision:
+            raise ValueError("selection and diagnostics decisions must match")
+        if self.selection.consumed_tokens != self.diagnostics.consumed_tokens:
+            raise ValueError("selection and diagnostics token counts must match")
         return self
