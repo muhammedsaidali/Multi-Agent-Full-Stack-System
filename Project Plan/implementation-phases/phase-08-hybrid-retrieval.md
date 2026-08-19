@@ -1,6 +1,6 @@
 # Phase 08 - Hybrid Retrieval
 
-Status: `Not started`  
+Status: `In progress`
 Branch: `phase-08/hybrid-retrieval`  
 Depends on: Phase 07 complete
 
