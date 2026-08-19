@@ -17,7 +17,7 @@ from sqlalchemy import Engine
 
 from packages.config import load_ingestion_settings, load_persistence_settings
 from packages.domain import IngestionJob, IngestionJobStatus, IngestionStage
-from packages.ingestion import CeleryJobQueue, IngestionJobService, create_celery_app
+from packages.ingestion import CeleryJobQueue, IngestionJobService, QueueHealth, create_celery_app
 from packages.storage import (
     InMemoryObjectStorage,
     UploadService,
@@ -73,7 +73,7 @@ def queue() -> Iterator[CeleryJobQueue]:
 
 
 @contextmanager
-def running_worker(queue: CeleryJobQueue) -> Iterator[None]:
+def running_worker(queue: CeleryJobQueue) -> Iterator[QueueHealth]:
     process = subprocess.Popen(
         [
             sys.executable,
@@ -92,8 +92,8 @@ def running_worker(queue: CeleryJobQueue) -> Iterator[None]:
         stderr=subprocess.STDOUT,
     )
     try:
-        wait_until(lambda: queue.health().healthy, message="worker did not become healthy")
-        yield
+        health = wait_for_worker_health(queue, expected=True)
+        yield health
     finally:
         process.terminate()
         try:
@@ -101,7 +101,23 @@ def running_worker(queue: CeleryJobQueue) -> Iterator[None]:
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait(timeout=5)
-        wait_until(lambda: not queue.health().healthy, message="worker did not stop")
+        wait_for_worker_health(queue, expected=False)
+
+
+def wait_for_worker_health(
+    queue: CeleryJobQueue,
+    *,
+    expected: bool,
+    timeout: float = 30,
+) -> QueueHealth:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        health = queue.health()
+        if health.healthy is expected:
+            return health
+        time.sleep(0.2)
+    state = "healthy" if expected else "stopped"
+    raise AssertionError(f"worker did not become {state}")
 
 
 def wait_until(predicate: Callable[[], bool], *, message: str, timeout: float = 30) -> None:
@@ -148,9 +164,9 @@ def test_queued_job_survives_worker_restart_and_duplicate_delivery(
 ) -> None:
     """TC-5.1-5.6: submission stays responsive and recovery is idempotent."""
 
-    with running_worker(queue):
-        assert queue.health().healthy
-    assert not queue.health().healthy
+    with running_worker(queue) as health:
+        assert health.healthy
+        assert health.worker_names
 
     user_id, workspace_id, version_id = seed_uploaded_version(postgres_engine, "recovery")
     service = IngestionJobService(
