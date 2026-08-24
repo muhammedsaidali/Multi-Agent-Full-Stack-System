@@ -2,7 +2,7 @@
 
 Date: 2026-08-24
 
-Status: `Ready for review`
+Status: `Complete`
 
 Branch: `phase-08/hybrid-retrieval`
 
@@ -113,4 +113,4 @@ Hosted pull-request validation:
 
 ## Review outcome
 
-Pull request #9 is mergeable and all required hosted checks pass. Phase 08 satisfies its tenant isolation, hybrid advantage, reranking, refusal, diagnostic, and durable indexing exit gates and is ready for mentor review. It must be approved and merged before Phase 09 begins.
+Pull request #9 was approved and merged into `main` as `51095fa`. Phase 08 satisfies its tenant isolation, hybrid advantage, reranking, refusal, diagnostic, and durable indexing exit gates and is complete.
