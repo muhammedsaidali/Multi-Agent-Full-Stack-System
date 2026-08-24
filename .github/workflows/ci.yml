@@ -107,6 +107,8 @@ jobs:
           exit 1
       - name: Run live PostgreSQL acceptance tests
         run: python -m pytest tests/integration/test_postgresql_persistence.py -v
+      - name: Run live conversation-memory acceptance tests
+        run: python -m pytest tests/integration/test_conversation_memory_acceptance.py -v
       - name: Run live object-storage acceptance tests
         run: python -m pytest tests/integration/test_minio_upload_acceptance.py -v
       - name: Run live ingestion worker recovery tests
