@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from packages.agent_graph.contracts import AgentGraphResult, TrajectoryStatus
 from packages.domain import (
     AgentRun,
     AgentRunStatus,
@@ -18,6 +18,9 @@ from packages.domain import (
     Message,
 )
 from packages.storage.repositories.conversations import ConversationRepository
+
+if TYPE_CHECKING:
+    from packages.agent_graph.contracts import AgentGraphResult, TrajectoryStatus
 
 
 class AgentRunRepository:
@@ -89,7 +92,7 @@ class AgentRunRepository:
                 output_payload={"detail": event.detail},
                 started_at=now,
                 completed_at=now,
-                last_error=(event.detail if event.status is TrajectoryStatus.FAILED else None),
+                last_error=(event.detail if event.status.value == "failed" else None),
             )
             for sequence_number, event in enumerate(result.trajectory, start=1)
         )
@@ -127,8 +130,8 @@ class AgentRunRepository:
 
 
 def _step_status(status: TrajectoryStatus) -> AgentStepStatus:
-    if status is TrajectoryStatus.FAILED:
+    if status.value == "failed":
         return AgentStepStatus.FAILED
-    if status is TrajectoryStatus.SKIPPED:
+    if status.value == "skipped":
         return AgentStepStatus.SKIPPED
     return AgentStepStatus.SUCCEEDED
