@@ -661,7 +661,7 @@ class QueryRewrite(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     original_query: Mapped[str] = mapped_column(Text, nullable=False)
     standalone_query: Mapped[str] = mapped_column(Text, nullable=False)
     is_new_topic: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    model_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    model_name: Mapped[str | None] = mapped_column(String(255))
 
 
 class QueryRewriteInfluence(UUIDPrimaryKeyMixin, TimestampMixin, Base):

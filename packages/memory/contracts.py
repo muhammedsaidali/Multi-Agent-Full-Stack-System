@@ -124,3 +124,58 @@ class ValidatedQueryRewrite(BaseModel):
         if not self.is_new_topic and not self.influencing_message_ids:
             raise ValueError("a contextual rewrite requires prior-message influence")
         return self
+
+
+class MemorySelectionPlan(BaseModel):
+    """Deterministic recent-history selection plus incremental-summary work."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    recent_messages: tuple[MemoryMessage, ...]
+    messages_to_summarize: tuple[MemoryMessage, ...]
+    existing_summary: MemorySummary | None = None
+    token_budget: Annotated[int, Field(gt=0)]
+    reserved_summary_tokens: Annotated[int, Field(ge=0)]
+
+    @model_validator(mode="after")
+    def require_bounded_disjoint_selection(self) -> Self:
+        """Recent and summarized inputs cannot overlap or exceed the budget."""
+
+        recent_ids = {item.message_id for item in self.recent_messages}
+        summary_ids = {item.message_id for item in self.messages_to_summarize}
+        if recent_ids & summary_ids:
+            raise ValueError("recent and summary-input messages must be disjoint")
+        consumed = sum(item.token_count for item in self.recent_messages)
+        if consumed + self.reserved_summary_tokens > self.token_budget:
+            raise ValueError("conversation-memory selection exceeds its token budget")
+        return self
+
+
+class ConversationMemoryContext(BaseModel):
+    """Bounded contextual memory kept structurally separate from document evidence."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    source_message_id: UUID
+    rewrite: ValidatedQueryRewrite
+    recent_messages: tuple[MemoryMessage, ...]
+    summary: MemorySummary | None = None
+    token_budget: Annotated[int, Field(gt=0)]
+    consumed_tokens: Annotated[int, Field(ge=0)]
+
+    @model_validator(mode="after")
+    def require_exact_bounded_accounting(self) -> Self:
+        """Account for every selected token and prevent summary/recent duplication."""
+
+        expected = sum(item.token_count for item in self.recent_messages)
+        if self.summary is not None:
+            expected += self.summary.token_count
+            if set(self.summary.source_message_ids) & {
+                item.message_id for item in self.recent_messages
+            }:
+                raise ValueError("summary and recent conversation memory must not overlap")
+        if self.consumed_tokens != expected:
+            raise ValueError("conversation-memory token accounting does not match content")
+        if self.consumed_tokens > self.token_budget:
+            raise ValueError("conversation-memory context exceeds its token budget")
+        return self

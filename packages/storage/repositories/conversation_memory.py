@@ -129,7 +129,7 @@ class ConversationMemoryRepository:
         standalone_query: str,
         is_new_topic: bool,
         influencing_message_ids: Sequence[UUID],
-        model_name: str,
+        model_name: str | None,
     ) -> QueryRewrite:
         """Persist a standalone query and exact valid prior-message influences."""
 
@@ -148,10 +148,10 @@ class ConversationMemoryRepository:
         if source is None:
             raise EntityNotFoundError("user message")
         normalized_query = standalone_query.strip()
-        normalized_model = model_name.strip()
+        normalized_model = model_name.strip() if model_name is not None else None
         if not normalized_query:
             raise ValueError("standalone query must not be empty")
-        if not normalized_model:
+        if model_name is not None and not normalized_model:
             raise ValueError("query rewrite model name must not be empty")
 
         influence_ids = tuple(influencing_message_ids)
@@ -202,6 +202,57 @@ class ConversationMemoryRepository:
         self._session.flush()
         return rewrite
 
+    def get_user_message(
+        self,
+        *,
+        workspace_id: UUID,
+        conversation_id: UUID,
+        message_id: UUID,
+    ) -> Message:
+        """Load one active-conversation user message through its workspace."""
+
+        ConversationRepository(self._session).get(
+            workspace_id=workspace_id,
+            conversation_id=conversation_id,
+        )
+        message = self._session.scalar(
+            select(Message).where(
+                Message.workspace_id == workspace_id,
+                Message.conversation_id == conversation_id,
+                Message.id == message_id,
+                Message.role == MessageRole.USER,
+            )
+        )
+        if message is None:
+            raise EntityNotFoundError("user message")
+        return message
+
+    def list_prior_messages(
+        self,
+        *,
+        workspace_id: UUID,
+        conversation_id: UUID,
+        before_sequence_number: int,
+    ) -> list[Message]:
+        """Return only prior user/assistant turns from the active conversation."""
+
+        ConversationRepository(self._session).get(
+            workspace_id=workspace_id,
+            conversation_id=conversation_id,
+        )
+        return list(
+            self._session.scalars(
+                select(Message)
+                .where(
+                    Message.workspace_id == workspace_id,
+                    Message.conversation_id == conversation_id,
+                    Message.sequence_number < before_sequence_number,
+                    Message.role.in_((MessageRole.USER, MessageRole.ASSISTANT)),
+                )
+                .order_by(Message.sequence_number)
+            )
+        )
+
     def get_rewrite(
         self,
         *,
@@ -225,6 +276,27 @@ class ConversationMemoryRepository:
         if rewrite is None:
             raise EntityNotFoundError("query rewrite")
         return rewrite
+
+    def find_rewrite(
+        self,
+        *,
+        workspace_id: UUID,
+        conversation_id: UUID,
+        source_message_id: UUID,
+    ) -> QueryRewrite | None:
+        """Find an existing rewrite after validating its active conversation."""
+
+        ConversationRepository(self._session).get(
+            workspace_id=workspace_id,
+            conversation_id=conversation_id,
+        )
+        return self._session.scalar(
+            select(QueryRewrite).where(
+                QueryRewrite.workspace_id == workspace_id,
+                QueryRewrite.conversation_id == conversation_id,
+                QueryRewrite.source_message_id == source_message_id,
+            )
+        )
 
     def list_influencing_message_ids(
         self,

@@ -102,7 +102,7 @@ def upgrade() -> None:
         sa.Column("original_query", sa.Text(), nullable=False),
         sa.Column("standalone_query", sa.Text(), nullable=False),
         sa.Column("is_new_topic", sa.Boolean(), nullable=False),
-        sa.Column("model_name", sa.String(length=255), nullable=False),
+        sa.Column("model_name", sa.String(length=255), nullable=True),
         *_identity_and_timestamps(),
         sa.CheckConstraint(
             "char_length(trim(original_query)) > 0",
