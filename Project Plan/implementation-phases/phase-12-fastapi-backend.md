@@ -1,7 +1,9 @@
 # Phase 12 - FastAPI Backend
 
-Status: `In progress`
-Branch: `phase-12/api`  
+Status: `Ready for review`
+Branches: `phase-12/api`, `phase-12/api-completion`
+
+Pull requests: `#13`, `#14`
 Depends on: Phase 11 complete
 
 ## Outcome
@@ -24,6 +26,8 @@ Stable, authenticated, versioned API contracts expose workspaces, documents, job
 ## Exit gate
 
 API contracts are stable and integration-tested before frontend feature work starts.
+
+Evidence: `phase-12-test-report.md`
 
 ## Explicitly deferred
 
