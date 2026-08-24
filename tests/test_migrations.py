@@ -161,6 +161,21 @@ def test_phase09_downgrade_restores_page_only_citations() -> None:
     assert "ALTER COLUMN document_page_id SET NOT NULL" in sql
 
 
+def test_phase10_downgrade_removes_memory_records_and_supporting_key() -> None:
+    """Phase 10 rollback removes summaries, rewrites, and influence records."""
+
+    sql = run_alembic(
+        "downgrade",
+        "0008_conversation_memory:0007_grounded_citations",
+        "--sql",
+    )
+
+    assert "DROP TABLE query_rewrite_influences" in sql
+    assert "DROP TABLE query_rewrites" in sql
+    assert "DROP TABLE conversation_summaries" in sql
+    assert "DROP CONSTRAINT workspace_conversation_id" in sql
+
+
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:
     """Historical migrations must not import mutable application metadata."""
 

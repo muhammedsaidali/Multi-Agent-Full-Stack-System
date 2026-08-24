@@ -566,6 +566,12 @@ class Message(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             ondelete="CASCADE",
         ),
         UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint(
+            "workspace_id",
+            "conversation_id",
+            "id",
+            name="workspace_conversation_id",
+        ),
         UniqueConstraint("conversation_id", "sequence_number"),
         CheckConstraint("sequence_number > 0", name="sequence_positive"),
         CheckConstraint("char_length(trim(content)) > 0", name="content_not_blank"),
@@ -580,6 +586,111 @@ class Message(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     sequence_number: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     model_name: Mapped[str | None] = mapped_column(String(255))
+
+
+class ConversationSummary(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A bounded durable summary of an ordered conversation prefix."""
+
+    __tablename__ = "conversation_summaries"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "conversation_id"],
+            ["conversations.workspace_id", "conversations.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("workspace_id", "conversation_id", "id"),
+        UniqueConstraint("conversation_id", "last_sequence_number"),
+        CheckConstraint("first_sequence_number > 0", name="first_sequence_positive"),
+        CheckConstraint(
+            "last_sequence_number >= first_sequence_number",
+            name="sequence_range_valid",
+        ),
+        CheckConstraint("token_count > 0", name="token_count_positive"),
+        CheckConstraint("char_length(trim(content)) > 0", name="content_not_blank"),
+        Index(
+            "ix_conversation_summaries_workspace_conversation_last_sequence",
+            "workspace_id",
+            "conversation_id",
+            "last_sequence_number",
+        ),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    conversation_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    first_sequence_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    last_sequence_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    token_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_message_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    model_name: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class QueryRewrite(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A standalone query derived from one persisted user message."""
+
+    __tablename__ = "query_rewrites"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "conversation_id"],
+            ["conversations.workspace_id", "conversations.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "conversation_id", "source_message_id"],
+            ["messages.workspace_id", "messages.conversation_id", "messages.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("workspace_id", "conversation_id", "id"),
+        UniqueConstraint("conversation_id", "source_message_id"),
+        CheckConstraint("char_length(trim(original_query)) > 0", name="original_not_blank"),
+        CheckConstraint(
+            "char_length(trim(standalone_query)) > 0",
+            name="standalone_not_blank",
+        ),
+        Index(
+            "ix_query_rewrites_workspace_conversation_source",
+            "workspace_id",
+            "conversation_id",
+            "source_message_id",
+        ),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    conversation_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    source_message_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    original_query: Mapped[str] = mapped_column(Text, nullable=False)
+    standalone_query: Mapped[str] = mapped_column(Text, nullable=False)
+    is_new_topic: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    model_name: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class QueryRewriteInfluence(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One prior message that materially influenced a standalone query."""
+
+    __tablename__ = "query_rewrite_influences"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "conversation_id", "query_rewrite_id"],
+            ["query_rewrites.workspace_id", "query_rewrites.conversation_id", "query_rewrites.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "conversation_id", "message_id"],
+            ["messages.workspace_id", "messages.conversation_id", "messages.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("query_rewrite_id", "message_id"),
+        Index(
+            "ix_query_rewrite_influences_workspace_rewrite",
+            "workspace_id",
+            "query_rewrite_id",
+        ),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    conversation_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    query_rewrite_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    message_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
 
 
 class Citation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
