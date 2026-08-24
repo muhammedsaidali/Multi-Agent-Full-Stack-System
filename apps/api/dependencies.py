@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from apps.api.chat_runtime import AgentGraphExecutor, ProductionAgentGraphExecutor
 from packages.auth import AuthenticationService, InvalidSessionError
 from packages.config import (
     load_ingestion_settings,
@@ -121,3 +122,10 @@ def get_model_gateway() -> ModelGateway:
     """Return the process gateway without initializing it during import."""
 
     return create_model_gateway()
+
+
+@lru_cache(maxsize=1)
+def get_agent_graph_executor() -> AgentGraphExecutor:
+    """Build the production graph executor lazily for streaming chat requests."""
+
+    return ProductionAgentGraphExecutor(get_session_factory(), get_model_gateway())
