@@ -1,8 +1,12 @@
 # Phase 09 - Grounded Generation
 
-Status: `Not started`  
+Status: `Ready for review`
+
 Branch: `phase-09/grounded-generation`  
 Depends on: Phase 08 complete
+Pull request: [#10](https://github.com/muhammedsaidali/Multi-Agent-Full-Stack-System/pull/10)
+
+Verification: [Phase 09 test report](phase-09-test-report.md)
 
 ## Outcome
 

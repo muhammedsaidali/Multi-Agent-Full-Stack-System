@@ -139,6 +139,15 @@ def test_critical_uniqueness_and_validation_constraints_exist() -> None:
         "parser_version",
     } <= set(pages.c.keys())
 
+    citations = Base.metadata.tables["citations"]
+    citation_checks = {
+        str(constraint.sqltext)
+        for constraint in citations.constraints
+        if isinstance(constraint, CheckConstraint)
+    }
+    assert "document_page_id IS NOT NULL OR asset_id IS NOT NULL" in citation_checks
+    assert citations.c.document_page_id.nullable
+
     children = Base.metadata.tables["document_child_chunks"]
     child_foreign_keys = [
         constraint

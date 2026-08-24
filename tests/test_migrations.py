@@ -147,6 +147,20 @@ def test_phase08_downgrade_removes_retrieval_diagnostics() -> None:
     assert "DROP TYPE retrieval_event_decision" in sql
 
 
+def test_phase09_downgrade_restores_page_only_citations() -> None:
+    """Phase 09 rollback refuses data loss and restores page nullability safely."""
+
+    sql = run_alembic(
+        "downgrade",
+        "0007_grounded_citations:0006_retrieval_diagnostics",
+        "--sql",
+    )
+
+    assert "cannot downgrade while asset-only citations exist" in sql
+    assert "DROP CONSTRAINT ck_citations_source_present" in sql
+    assert "ALTER COLUMN document_page_id SET NOT NULL" in sql
+
+
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:
     """Historical migrations must not import mutable application metadata."""
 

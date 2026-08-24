@@ -270,6 +270,20 @@ class RetrievalSettings(BaseSettings):
         return self
 
 
+class GroundedGenerationSettings(BaseSettings):
+    """Bounded repair policy for document-only answer generation."""
+
+    model_config = SettingsConfigDict(
+        case_sensitive=False,
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    grounded_generation_max_attempts: Annotated[int, Field(ge=1, le=3)] = 2
+
+
 def _configuration_details(error: ValidationError) -> str:
     details: list[str] = []
     for item in error.errors(include_url=False):
@@ -353,6 +367,19 @@ def load_retrieval_settings(*, env_file: str | Path | None = ".env") -> Retrieva
     except ValidationError as error:
         details = _configuration_details(error)
         raise ConfigurationError(f"Invalid retrieval configuration: {details}") from error
+
+
+def load_grounded_generation_settings(
+    *,
+    env_file: str | Path | None = ".env",
+) -> GroundedGenerationSettings:
+    """Load grounded-generation limits without unrelated service credentials."""
+
+    try:
+        return GroundedGenerationSettings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as error:
+        details = _configuration_details(error)
+        raise ConfigurationError(f"Invalid grounded-generation configuration: {details}") from error
 
 
 @lru_cache(maxsize=1)

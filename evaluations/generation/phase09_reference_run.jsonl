@@ -1,0 +1,10 @@
+{"query_id":"q01","decision":"answered","claims":[{"claim_id":"lock-threshold","citations":[{"evidence_id":"ev-lock-page3","document_id":"doc-policy","page_number":3}]}]}
+{"query_id":"q02","decision":"refused","claims":[]}
+{"query_id":"q03","decision":"answered","claims":[{"claim_id":"recovery-target","citations":[{"evidence_id":"ev-recovery-page5","document_id":"doc-operations","page_number":5}]}]}
+{"query_id":"q04","decision":"answered","claims":[{"claim_id":"reimbursement-cap","citations":[{"evidence_id":"ev-travel-page7","document_id":"doc-travel","page_number":7}]}]}
+{"query_id":"q05","decision":"answered","claims":[{"claim_id":"password-rule","citations":[{"evidence_id":"ev-security-page8","document_id":"doc-security","page_number":8}]}]}
+{"query_id":"q06","decision":"answered","claims":[{"claim_id":"policy-a-threshold","citations":[{"evidence_id":"ev-policy-a-page3","document_id":"doc-policy-a","page_number":3}]},{"claim_id":"policy-b-threshold","citations":[{"evidence_id":"ev-policy-b-page4","document_id":"doc-policy-b","page_number":4}]}]}
+{"query_id":"q07","decision":"partial","claims":[{"claim_id":"lock-threshold","citations":[{"evidence_id":"ev-lock-page3","document_id":"doc-policy","page_number":3}]}]}
+{"query_id":"q08","decision":"answered","claims":[{"claim_id":"selected-expense-cap","citations":[{"evidence_id":"ev-selected-page9","document_id":"doc-selected","page_number":9}]}]}
+{"query_id":"q09","decision":"refused","claims":[]}
+{"query_id":"q10","decision":"failed_safe","claims":[]}

@@ -604,12 +604,16 @@ class Citation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         UniqueConstraint("message_id", "ordinal"),
         CheckConstraint("ordinal > 0", name="ordinal_positive"),
+        CheckConstraint(
+            "document_page_id IS NOT NULL OR asset_id IS NOT NULL",
+            name="source_present",
+        ),
         Index("ix_citations_workspace_id_message_id", "workspace_id", "message_id"),
     )
 
     workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     message_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
-    document_page_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    document_page_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
     asset_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
     ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
     quoted_text: Mapped[str | None] = mapped_column(Text)
