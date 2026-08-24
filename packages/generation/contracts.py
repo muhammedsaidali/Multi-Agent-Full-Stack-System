@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from enum import StrEnum
 from typing import Annotated, Self
 from uuid import UUID
 
@@ -86,4 +87,72 @@ class GroundedPrompt(BaseModel):
             raise ValueError("a grounded prompt requires evidence")
         if len(set(self.allowed_evidence_ids)) != len(self.allowed_evidence_ids):
             raise ValueError("grounded prompt evidence identifiers must be unique")
+        return self
+
+
+class GroundedAnswerDecision(StrEnum):
+    """Whether approved evidence supports all or only part of the question."""
+
+    ANSWERED = "answered"
+    PARTIAL = "partial"
+
+
+class VerifiedCitation(BaseModel):
+    """A model-independent locator reconstructed from one approved evidence payload."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    evidence_id: UUID
+    point_id: UUID
+    document_id: UUID
+    document_version_id: UUID
+    document_page_id: UUID | None = None
+    page_number: Annotated[int | None, Field(ge=1)] = None
+    child_chunk_id: UUID | None = None
+    visual_asset_id: UUID | None = None
+    modality: GroundedText
+    quoted_text: GroundedText
+    claim_numbers: tuple[Annotated[int, Field(gt=0)], ...] = ()
+    conflict_numbers: tuple[Annotated[int, Field(gt=0)], ...] = ()
+
+    @model_validator(mode="after")
+    def require_traceable_usage(self) -> Self:
+        """Keep page metadata paired and require a claim or conflict reference."""
+
+        if (self.document_page_id is None) != (self.page_number is None):
+            raise ValueError("citation page identifier and number must be set together")
+        if not self.claim_numbers and not self.conflict_numbers:
+            raise ValueError("a verified citation must support a claim or conflict")
+        if len(set(self.claim_numbers)) != len(self.claim_numbers):
+            raise ValueError("citation claim numbers must be unique")
+        if len(set(self.conflict_numbers)) != len(self.conflict_numbers):
+            raise ValueError("citation conflict numbers must be unique")
+        return self
+
+
+class VerifiedGroundedAnswer(BaseModel):
+    """A fully validated answer whose locators came only from approved evidence."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    decision: GroundedAnswerDecision
+    answer: GroundedText
+    cited_claims: tuple[CitedClaim, ...]
+    citations: tuple[VerifiedCitation, ...]
+    unanswered_parts: tuple[GroundedText, ...] = ()
+    conflicts: tuple[SourceConflict, ...] = ()
+    confidence: Annotated[float, Field(ge=0, le=1)]
+
+    @model_validator(mode="after")
+    def require_consistent_decision(self) -> Self:
+        """Keep partial status and the list of unsupported question parts aligned."""
+
+        if self.decision is GroundedAnswerDecision.PARTIAL and not self.unanswered_parts:
+            raise ValueError("a partial answer requires unanswered parts")
+        if self.decision is GroundedAnswerDecision.ANSWERED and self.unanswered_parts:
+            raise ValueError("a complete answer cannot contain unanswered parts")
+        if not self.citations:
+            raise ValueError("a verified answer requires citations")
+        if not math.isfinite(self.confidence):
+            raise ValueError("verified answer confidence must be finite")
         return self
