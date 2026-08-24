@@ -17,6 +17,7 @@ from packages.agent_graph.contracts import (
     TrajectoryEvent,
     TrajectoryStatus,
 )
+from packages.agent_graph.security import AgentGraphSecurityError, validate_research_evidence
 
 
 def test_supervisor_plan_rejects_unbounded_or_duplicate_work() -> None:
@@ -61,6 +62,7 @@ def test_final_result_rejects_claims_outside_merged_evidence() -> None:
         source=EvidenceSource.DOCUMENT,
         content="approved evidence",
         relevance=0.9,
+        workspace_id=uuid4(),
         document_id=uuid4(),
     )
     event = TrajectoryEvent(
@@ -80,4 +82,39 @@ def test_final_result_rejects_claims_outside_merged_evidence() -> None:
             retrieval_attempts=1,
             synthesis_revisions=0,
             tool_calls=4,
+        )
+
+
+def test_deterministic_evidence_policy_rejects_workspace_and_private_url_escape() -> None:
+    workspace_id = uuid4()
+    document_id = uuid4()
+    foreign = ResearchEvidence(
+        evidence_id=uuid4(),
+        source=EvidenceSource.DOCUMENT,
+        content="foreign evidence",
+        relevance=0.9,
+        workspace_id=uuid4(),
+        document_id=document_id,
+    )
+    private_web = ResearchEvidence(
+        evidence_id=uuid4(),
+        source=EvidenceSource.WEB,
+        content="private service",
+        relevance=0.9,
+        url="https://127.0.0.1/private",
+    )
+
+    with pytest.raises(AgentGraphSecurityError, match="permitted documents"):
+        validate_research_evidence(
+            (foreign,),
+            workspace_id=workspace_id,
+            permitted_document_ids=(document_id,),
+            web_research_enabled=False,
+        )
+    with pytest.raises(AgentGraphSecurityError, match="non-public"):
+        validate_research_evidence(
+            (private_web,),
+            workspace_id=workspace_id,
+            permitted_document_ids=(document_id,),
+            web_research_enabled=True,
         )

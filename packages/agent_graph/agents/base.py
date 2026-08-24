@@ -26,6 +26,8 @@ class ResearchAgent(Protocol):
         self,
         queries: tuple[str, ...],
         *,
+        user_id: UUID,
+        workspace_id: UUID,
         permitted_document_ids: tuple[UUID, ...],
     ) -> tuple[ResearchEvidence, ...]: ...
 

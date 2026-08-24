@@ -170,15 +170,18 @@ class Research:
         self,
         queries: tuple[str, ...],
         *,
+        user_id: UUID,
+        workspace_id: UUID,
         permitted_document_ids: tuple[UUID, ...],
     ) -> tuple[ResearchEvidence, ...]:
-        assert queries and permitted_document_ids == (self.document_id,)
+        assert queries and user_id and permitted_document_ids == (self.document_id,)
         return (
             ResearchEvidence(
                 evidence_id=uuid4(),
                 source=EvidenceSource.DOCUMENT,
                 content="The durable report says checkpoint recovery works.",
                 relevance=0.95,
+                workspace_id=workspace_id,
                 document_id=self.document_id,
             ),
         )
@@ -189,9 +192,11 @@ class NoResearch:
         self,
         queries: tuple[str, ...],
         *,
+        user_id: UUID,
+        workspace_id: UUID,
         permitted_document_ids: tuple[UUID, ...],
     ) -> tuple[ResearchEvidence, ...]:
-        raise AssertionError((queries, permitted_document_ids))
+        raise AssertionError((queries, user_id, workspace_id, permitted_document_ids))
 
 
 class NoWeb:

@@ -32,6 +32,7 @@ def resolve_permitted_documents(authorization: AgentGraphAuthorization) -> tuple
 def validate_research_evidence(
     evidence: tuple[ResearchEvidence, ...],
     *,
+    workspace_id: UUID,
     permitted_document_ids: tuple[UUID, ...],
     web_research_enabled: bool,
 ) -> tuple[ResearchEvidence, ...]:
@@ -43,7 +44,7 @@ def validate_research_evidence(
             if not web_research_enabled:
                 raise AgentGraphSecurityError("web evidence is disabled for this request")
             _require_safe_external_url(item.url or "")
-        elif item.document_id not in permitted:
+        elif item.workspace_id != workspace_id or item.document_id not in permitted:
             raise AgentGraphSecurityError("research evidence is outside the permitted documents")
     return evidence
 

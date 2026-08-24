@@ -361,10 +361,13 @@ class AgentGraphNodes:
                 )
                 proposed = agent.research(
                     plan.subqueries,
+                    user_id=authorization.user_id,
+                    workspace_id=authorization.workspace_id,
                     permitted_document_ids=permitted,
                 )
             evidence = validate_research_evidence(
                 proposed,
+                workspace_id=authorization.workspace_id,
                 permitted_document_ids=permitted,
                 web_research_enabled=authorization.web_research_enabled,
             )

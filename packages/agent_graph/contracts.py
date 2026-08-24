@@ -120,6 +120,7 @@ class ResearchEvidence(BaseModel):
     source: EvidenceSource
     content: GraphText
     relevance: Annotated[float, Field(ge=0, le=1)]
+    workspace_id: UUID | None = None
     document_id: UUID | None = None
     url: GraphText | None = None
 
@@ -130,13 +131,13 @@ class ResearchEvidence(BaseModel):
         if not math.isfinite(self.relevance):
             raise ValueError("evidence relevance must be finite")
         if self.source is EvidenceSource.WEB:
-            if self.document_id is not None or self.url is None:
+            if self.workspace_id is not None or self.document_id is not None or self.url is None:
                 raise ValueError("web evidence requires only an external URL")
             parsed = urlsplit(self.url)
             if parsed.scheme.lower() != "https" or not parsed.hostname:
                 raise ValueError("web evidence requires an absolute HTTPS URL")
-        elif self.document_id is None or self.url is not None:
-            raise ValueError("local evidence requires only a document identifier")
+        elif self.workspace_id is None or self.document_id is None or self.url is not None:
+            raise ValueError("local evidence requires workspace and document identifiers")
         return self
 
 

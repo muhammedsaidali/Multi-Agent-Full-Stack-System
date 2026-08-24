@@ -56,8 +56,11 @@ class FakeResearch:
         self,
         queries: tuple[str, ...],
         *,
+        user_id: UUID,
+        workspace_id: UUID,
         permitted_document_ids: tuple[UUID, ...],
     ) -> tuple[ResearchEvidence, ...]:
+        assert user_id
         self.calls.append((queries, permitted_document_ids))
         if self.barrier is not None:
             self.barrier.wait(timeout=2)
@@ -65,7 +68,13 @@ class FakeResearch:
             raise self.error
         if self.results:
             return self.results.popleft()
-        return (_local_evidence(self.source, permitted_document_ids[0]),)
+        return (
+            _local_evidence(
+                self.source,
+                permitted_document_ids[0],
+                workspace_id=workspace_id,
+            ),
+        )
 
 
 @dataclass
@@ -443,6 +452,7 @@ def _harness(
 
 
 DEFAULT_DOCUMENT_ID = uuid4()
+DEFAULT_WORKSPACE_ID = uuid4()
 
 
 def _request(
@@ -450,6 +460,7 @@ def _request(
     document_id: UUID = DEFAULT_DOCUMENT_ID,
     requested_document_ids: tuple[UUID, ...] | None = None,
     web_enabled: bool = False,
+    workspace_id: UUID = DEFAULT_WORKSPACE_ID,
 ) -> AgentGraphRequest:
     requested = (document_id,) if requested_document_ids is None else requested_document_ids
     return AgentGraphRequest(
@@ -459,7 +470,7 @@ def _request(
         query="What does the evidence say?",
         authorization=AgentGraphAuthorization(
             user_id=uuid4(),
-            workspace_id=uuid4(),
+            workspace_id=workspace_id,
             authorized_document_ids=(document_id,),
             requested_document_ids=requested,
             web_research_enabled=web_enabled,
@@ -472,11 +483,13 @@ def _local_evidence(
     document_id: UUID,
     *,
     relevance: float = 0.9,
+    workspace_id: UUID = DEFAULT_WORKSPACE_ID,
 ) -> ResearchEvidence:
     return ResearchEvidence(
         evidence_id=uuid4(),
         source=source,
         content=f"{source.value} evidence",
         relevance=relevance,
+        workspace_id=workspace_id,
         document_id=document_id,
     )
