@@ -1,5 +1,6 @@
 """Workspace-aware relational repositories."""
 
+from packages.storage.repositories.agent_runs import AgentRunRepository
 from packages.storage.repositories.conversation_memory import (
     ConversationMemoryRepository,
     ConversationMemorySourceError,
@@ -22,6 +23,7 @@ from packages.storage.repositories.visual_assets import VisualAssetRepository
 from packages.storage.repositories.workspaces import WorkspaceRepository
 
 __all__ = [
+    "AgentRunRepository",
     "CitationSourceError",
     "ConversationMemoryRepository",
     "ConversationMemorySourceError",
