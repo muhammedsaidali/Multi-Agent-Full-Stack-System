@@ -9,6 +9,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from packages.retrieval import RetrievalDecision
+
 GroundedText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
@@ -155,4 +157,52 @@ class VerifiedGroundedAnswer(BaseModel):
             raise ValueError("a verified answer requires citations")
         if not math.isfinite(self.confidence):
             raise ValueError("verified answer confidence must be finite")
+        return self
+
+
+class GroundedGenerationDecision(StrEnum):
+    """Final application-facing outcome of one document-only generation request."""
+
+    ANSWERED = "answered"
+    PARTIAL = "partial"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+
+
+class GroundedGenerationResult(BaseModel):
+    """Safe answer or explicit refusal with bounded-attempt diagnostics."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    decision: GroundedGenerationDecision
+    answer: GroundedText
+    cited_claims: tuple[CitedClaim, ...] = ()
+    citations: tuple[VerifiedCitation, ...] = ()
+    unanswered_parts: tuple[GroundedText, ...] = ()
+    conflicts: tuple[SourceConflict, ...] = ()
+    confidence: Annotated[float, Field(ge=0, le=1)] = 0
+    generation_attempts: Annotated[int, Field(ge=0, le=3)] = 0
+    retrieval_decision: RetrievalDecision
+
+    @model_validator(mode="after")
+    def require_consistent_outcome(self) -> Self:
+        """Keep refusal, partial, and supported-answer fields mutually consistent."""
+
+        if self.decision is GroundedGenerationDecision.INSUFFICIENT_EVIDENCE:
+            if self.cited_claims or self.citations or self.conflicts:
+                raise ValueError("an insufficient-evidence response cannot contain citations")
+            if self.confidence != 0 or self.generation_attempts != 0:
+                raise ValueError("retrieval refusal cannot report model confidence or attempts")
+            if not self.unanswered_parts:
+                raise ValueError("an insufficient-evidence response requires an unanswered part")
+            return self
+        if self.retrieval_decision is not RetrievalDecision.ACCEPTED:
+            raise ValueError("a generated answer requires accepted retrieval evidence")
+        if not self.cited_claims or not self.citations or self.generation_attempts < 1:
+            raise ValueError("a generated answer requires cited claims, citations, and an attempt")
+        if self.decision is GroundedGenerationDecision.PARTIAL and not self.unanswered_parts:
+            raise ValueError("a partial result requires unanswered parts")
+        if self.decision is GroundedGenerationDecision.ANSWERED and self.unanswered_parts:
+            raise ValueError("a complete result cannot contain unanswered parts")
+        if not math.isfinite(self.confidence):
+            raise ValueError("generation confidence must be finite")
         return self

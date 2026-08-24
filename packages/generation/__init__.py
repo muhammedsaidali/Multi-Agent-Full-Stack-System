@@ -4,12 +4,19 @@ from packages.generation.contracts import (
     CitedClaim,
     GroundedAnswerDecision,
     GroundedAnswerDraft,
+    GroundedGenerationDecision,
+    GroundedGenerationResult,
     GroundedPrompt,
     SourceConflict,
     VerifiedCitation,
     VerifiedGroundedAnswer,
 )
 from packages.generation.prompting import GroundedPromptError, build_grounded_prompt
+from packages.generation.service import (
+    CitationRepairExhaustedError,
+    GroundedGenerationError,
+    GroundedGenerationService,
+)
 from packages.generation.validation import (
     CitationScopeError,
     CitationValidationError,
@@ -18,11 +25,16 @@ from packages.generation.validation import (
 )
 
 __all__ = [
+    "CitationRepairExhaustedError",
     "CitationScopeError",
     "CitationValidationError",
     "CitedClaim",
     "GroundedAnswerDecision",
     "GroundedAnswerDraft",
+    "GroundedGenerationDecision",
+    "GroundedGenerationError",
+    "GroundedGenerationResult",
+    "GroundedGenerationService",
     "GroundedPrompt",
     "GroundedPromptError",
     "InvalidCitationError",
