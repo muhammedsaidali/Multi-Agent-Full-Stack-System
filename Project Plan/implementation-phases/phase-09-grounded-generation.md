@@ -1,6 +1,7 @@
 # Phase 09 - Grounded Generation
 
-Status: `Not started`  
+Status: `In progress`
+
 Branch: `phase-09/grounded-generation`  
 Depends on: Phase 08 complete
 
