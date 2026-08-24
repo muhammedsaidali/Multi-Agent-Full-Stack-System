@@ -20,6 +20,7 @@ RETRIEVAL_VARIABLES = (
     "RETRIEVAL_SPARSE_HASH_BUCKETS",
     "RETRIEVAL_CONTEXT_BUDGET",
     "RETRIEVAL_MIN_RELEVANCE_SCORE",
+    "RETRIEVAL_INDEXING_ENABLED",
 )
 
 
@@ -49,6 +50,7 @@ def test_default_retrieval_settings_define_named_vector_boundary(
     assert settings.retrieval_sparse_hash_buckets == 1_048_576
     assert settings.retrieval_context_budget == 6000
     assert settings.retrieval_min_relevance_score == 0.2
+    assert settings.retrieval_indexing_enabled is False
 
 
 def test_retrieval_settings_load_without_unrelated_credentials(
@@ -58,10 +60,12 @@ def test_retrieval_settings_load_without_unrelated_credentials(
     monkeypatch.delenv("STORAGE_ACCESS_KEY", raising=False)
     monkeypatch.delenv("OLLAMA_TEXT_MODEL", raising=False)
     monkeypatch.setenv("QDRANT_COLLECTION_NAME", "workspace_evidence_v2")
+    monkeypatch.setenv("RETRIEVAL_INDEXING_ENABLED", "true")
 
     settings = load_retrieval_settings(env_file=None)
 
     assert settings.qdrant_collection_name == "workspace_evidence_v2"
+    assert settings.retrieval_indexing_enabled is True
 
 
 @pytest.mark.parametrize(

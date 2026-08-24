@@ -17,6 +17,7 @@ from packages.retrieval.contracts import (
 )
 from packages.retrieval.fusion import deduplicate_by_parent, reciprocal_rank_fusion
 from packages.retrieval.grader import ContextSelectionError, select_context
+from packages.retrieval.indexing import EvidenceIndexingResult, EvidenceIndexingService
 from packages.retrieval.reranker import (
     GatewayPairwiseScorer,
     PairwiseScorer,
@@ -30,6 +31,8 @@ __all__ = [
     "ContextSelection",
     "ContextSelectionError",
     "DenseVectorKind",
+    "EvidenceIndexingResult",
+    "EvidenceIndexingService",
     "EvidenceModality",
     "FusedCandidate",
     "GatewayPairwiseScorer",

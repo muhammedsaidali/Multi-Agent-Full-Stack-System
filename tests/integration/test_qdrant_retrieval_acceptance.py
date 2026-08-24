@@ -240,3 +240,14 @@ def test_live_qdrant_enforces_all_scope_filters_and_hybrid_refusal(
     refused = service.retrieve("lunar dragon allowance", text_scope)
     assert refused.selection.decision is RetrievalDecision.LOW_CONFIDENCE
     assert refused.selection.candidates == ()
+
+    store.delete_document_version(workspace_id=WORKSPACE_A, document_version_id=VERSION_A)
+    assert store.dense_search((1.0, 0.0, 0.0), scope=text_scope) == ()
+    assert (
+        store.dense_search(
+            (1.0, 0.0),
+            scope=visual_scope,
+            vector_kind=DenseVectorKind.IMAGE,
+        )
+        == ()
+    )

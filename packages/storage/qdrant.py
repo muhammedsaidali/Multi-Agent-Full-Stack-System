@@ -138,6 +138,28 @@ class QdrantVectorStore:
             wait=True,
         )
 
+    def delete_document_version(self, *, workspace_id: UUID, document_version_id: UUID) -> None:
+        """Remove all stale points for one version before an idempotent rebuild."""
+
+        self._client.delete(
+            collection_name=self.collection_name,
+            points_selector=models.FilterSelector(
+                filter=models.Filter(
+                    must=[
+                        models.FieldCondition(
+                            key="workspace_id",
+                            match=models.MatchValue(value=str(workspace_id)),
+                        ),
+                        models.FieldCondition(
+                            key="document_version_id",
+                            match=models.MatchValue(value=str(document_version_id)),
+                        ),
+                    ]
+                )
+            ),
+            wait=True,
+        )
+
     def dense_search(
         self,
         vector: Sequence[float],

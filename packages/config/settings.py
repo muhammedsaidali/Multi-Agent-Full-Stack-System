@@ -248,6 +248,7 @@ class RetrievalSettings(BaseSettings):
     qdrant_text_dense_vector_size: Annotated[int, Field(gt=0, le=65_536)] = 768
     qdrant_image_dense_vector_size: Annotated[int, Field(gt=0, le=65_536)] = 64
     qdrant_request_timeout_seconds: Annotated[float, Field(gt=0, le=600)] = 30.0
+    retrieval_indexing_enabled: bool = False
     retrieval_candidate_pool_size: Annotated[int, Field(ge=5, le=1000)] = 20
     retrieval_fused_candidate_limit: Annotated[int, Field(ge=1, le=1000)] = 20
     retrieval_rrf_rank_constant: Annotated[int, Field(gt=0, le=10_000)] = 60
