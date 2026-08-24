@@ -10,6 +10,7 @@ EXPECTED_TABLES = {
     "agent_runs",
     "agent_steps",
     "assets",
+    "auth_sessions",
     "citations",
     "conversations",
     "conversation_summaries",
@@ -31,7 +32,7 @@ EXPECTED_TABLES = {
     "workspaces",
 }
 
-WORKSPACE_SCOPED_TABLES = EXPECTED_TABLES - {"users", "workspaces"}
+WORKSPACE_SCOPED_TABLES = EXPECTED_TABLES - {"auth_sessions", "users", "workspaces"}
 
 
 def test_schema_contains_every_planned_entity() -> None:

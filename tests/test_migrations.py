@@ -176,6 +176,21 @@ def test_phase10_downgrade_removes_memory_records_and_supporting_key() -> None:
     assert "DROP CONSTRAINT workspace_conversation_id" in sql
 
 
+def test_phase12_authentication_migration_is_reversible() -> None:
+    """Phase 12 rollback removes bearer sessions and legacy-compatible credentials."""
+
+    upgrade_sql = run_alembic("upgrade", "0008_conversation_memory:0009_authentication", "--sql")
+    assert "ADD COLUMN password_hash" in upgrade_sql
+    assert "CREATE TABLE auth_sessions" in upgrade_sql
+    assert "UNIQUE (token_hash)" in upgrade_sql
+
+    downgrade_sql = run_alembic(
+        "downgrade", "0009_authentication:0008_conversation_memory", "--sql"
+    )
+    assert "DROP TABLE auth_sessions" in downgrade_sql
+    assert "DROP COLUMN password_hash" in downgrade_sql
+
+
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:
     """Historical migrations must not import mutable application metadata."""
 

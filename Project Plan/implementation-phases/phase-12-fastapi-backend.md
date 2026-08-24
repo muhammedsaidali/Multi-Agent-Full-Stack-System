@@ -1,6 +1,6 @@
 # Phase 12 - FastAPI Backend
 
-Status: `Not started`  
+Status: `In progress`
 Branch: `phase-12/api`  
 Depends on: Phase 11 complete
 
