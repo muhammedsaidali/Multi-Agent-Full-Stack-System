@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 from sqlite3 import Connection as SQLiteConnection
@@ -12,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.pool import StaticPool
+from starlette.requests import Request
 
 from apps.api.chat_runtime import AgentGraphExecutor, ChatStopRegistry, get_chat_stop_registry
 from apps.api.dependencies import (
@@ -20,7 +22,9 @@ from apps.api.dependencies import (
     get_session_factory,
 )
 from apps.api.main import create_application
+from apps.api.routes.chat import _stream_graph_events
 from packages.agent_graph import (
+    AgentGraphAuthorization,
     AgentGraphOutcome,
     AgentGraphRequest,
     AgentGraphResult,
@@ -29,7 +33,7 @@ from packages.agent_graph import (
 )
 from packages.domain import AgentRunStatus, Base, MessageRole
 from packages.storage import SessionFactory, create_session_factory, session_scope
-from packages.storage.repositories import AgentRunRepository, ConversationRepository
+from packages.storage.repositories import AgentRunRepository, ConversationRepository, UserRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +59,12 @@ class StoppingExecutor:
 class FailingExecutor:
     def execute(self, request: AgentGraphRequest) -> AgentGraphResult:
         raise RuntimeError(f"provider secret leaked for {request.run_id}")
+
+
+class SlowExecutor:
+    def execute(self, request: AgentGraphRequest) -> AgentGraphResult:
+        time.sleep(0.1)
+        return _result(request)
 
 
 @pytest.fixture
@@ -268,6 +278,82 @@ def test_stop_endpoint_durably_cancels_the_scoped_source_message(api: ApiHarness
             .status
             is AgentRunStatus.CANCELLED
         )
+
+
+@pytest.mark.anyio
+async def test_disconnect_cancels_run_without_persisting_an_assistant_message(
+    api: ApiHarness,
+) -> None:
+    token, workspace_id, conversation_id = _identity_and_conversation(
+        api.client, "disconnect@example.com"
+    )
+    del token
+    with session_scope(api.session_factory) as session:
+        user = UserRepository(session).get_by_email("disconnect@example.com")
+        source = ConversationRepository(session).add_message(
+            workspace_id=UUID(workspace_id),
+            conversation_id=UUID(conversation_id),
+            role=MessageRole.USER,
+            content="Disconnect this run",
+        )
+        run_id = uuid4()
+        AgentRunRepository(session).start(
+            workspace_id=UUID(workspace_id),
+            conversation_id=UUID(conversation_id),
+            source_message_id=source.id,
+            graph_version="agent-graph-v1",
+            run_id=run_id,
+        )
+        graph_request = AgentGraphRequest(
+            run_id=run_id,
+            conversation_id=UUID(conversation_id),
+            source_message_id=source.id,
+            query=source.content,
+            authorization=AgentGraphAuthorization(
+                user_id=user.id,
+                workspace_id=UUID(workspace_id),
+                authorized_document_ids=(),
+            ),
+        )
+
+    async def receive() -> dict[str, str]:
+        return {"type": "http.disconnect"}
+
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/v1/chat/stream",
+            "headers": [],
+        },
+        receive,
+    )
+    registry = ChatStopRegistry()
+    registry.register(source.id)
+    events = [
+        event
+        async for event in _stream_graph_events(
+            request=request,
+            graph_request=graph_request,
+            executor=SlowExecutor(),
+            session_factory=api.session_factory,
+            stop_registry=registry,
+            graph_version="agent-graph-v1",
+        )
+    ]
+    assert len(events) == 1
+    assert "event: accepted" in events[0]
+    with session_scope(api.session_factory) as session:
+        run = AgentRunRepository(session).get(
+            workspace_id=UUID(workspace_id),
+            run_id=run_id,
+        )
+        assert run.status is AgentRunStatus.CANCELLED
+        messages = ConversationRepository(session).list_messages(
+            workspace_id=UUID(workspace_id),
+            conversation_id=UUID(conversation_id),
+        )
+        assert [message.role for message in messages] == [MessageRole.USER]
 
 
 def test_feedback_upserts_and_remains_workspace_scoped(api: ApiHarness) -> None:
