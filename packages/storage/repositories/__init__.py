@@ -12,6 +12,7 @@ from packages.storage.repositories.document_processing import (
     ProcessingPersistenceResult,
 )
 from packages.storage.repositories.documents import DocumentRepository
+from packages.storage.repositories.feedback import FeedbackRepository
 from packages.storage.repositories.grounded_responses import (
     CitationSourceError,
     GroundedResponsePersistenceResult,
@@ -32,6 +33,7 @@ __all__ = [
     "ConversationRepository",
     "DocumentProcessingRepository",
     "DocumentRepository",
+    "FeedbackRepository",
     "GroundedResponsePersistenceResult",
     "GroundedResponseRepository",
     "IngestionJobRepository",

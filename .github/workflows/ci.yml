@@ -112,6 +112,8 @@ jobs:
         run: python -m pytest tests/integration/test_conversation_memory_acceptance.py -v
       - name: Run live LangGraph checkpoint acceptance tests
         run: python -m pytest tests/integration/test_agent_graph_acceptance.py -v
+      - name: Run live FastAPI concurrency acceptance tests
+        run: python -m pytest tests/integration/test_api_acceptance.py -v
       - name: Run live object-storage acceptance tests
         run: python -m pytest tests/integration/test_minio_upload_acceptance.py -v
       - name: Run live ingestion worker recovery tests

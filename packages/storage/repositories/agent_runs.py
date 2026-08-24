@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 
 class AgentRunRepository:
-    """Persist final graph diagnostics only through their owning workspace."""
+    """Persist graph lifecycles and diagnostics through their owning workspace."""
 
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -46,37 +46,25 @@ class AgentRunRepository:
                 AgentRun.id == result.run_id,
             )
         )
-        if existing is not None:
+        if existing is not None and existing.status in (
+            AgentRunStatus.SUCCEEDED,
+            AgentRunStatus.CANCELLED,
+        ):
             return existing
-        ConversationRepository(self._session).get(
-            workspace_id=workspace_id,
-            conversation_id=conversation_id,
-        )
-        source = self._session.scalar(
-            select(Message).where(
-                Message.workspace_id == workspace_id,
-                Message.conversation_id == conversation_id,
-                Message.id == source_message_id,
-            )
-        )
-        if source is None:
-            raise EntityNotFoundError("message")
-        normalized_version = graph_version.strip()
-        if not normalized_version:
-            raise ValueError("graph version must not be empty")
         now = datetime.now(UTC)
-        run = AgentRun(
-            id=result.run_id,
-            workspace_id=workspace_id,
-            conversation_id=conversation_id,
-            triggered_by_message_id=source_message_id,
-            status=AgentRunStatus.SUCCEEDED,
-            graph_version=normalized_version,
-            started_at=now,
-            completed_at=now,
-        )
-        self._session.add(run)
-        self._session.flush()
+        if existing is None:
+            run = self.start(
+                workspace_id=workspace_id,
+                conversation_id=conversation_id,
+                source_message_id=source_message_id,
+                graph_version=graph_version,
+                run_id=result.run_id,
+            )
+        else:
+            run = existing
+        run.status = AgentRunStatus.SUCCEEDED
+        run.completed_at = now
+        run.last_error = None
         steps = tuple(
             AgentStep(
                 workspace_id=workspace_id,
@@ -97,6 +85,107 @@ class AgentRunRepository:
             for sequence_number, event in enumerate(result.trajectory, start=1)
         )
         self._session.add_all(steps)
+        self._session.flush()
+        return run
+
+    def start(
+        self,
+        *,
+        workspace_id: UUID,
+        conversation_id: UUID,
+        source_message_id: UUID,
+        graph_version: str,
+        run_id: UUID,
+    ) -> AgentRun:
+        """Create one running graph record before provider work begins."""
+
+        existing = self._session.scalar(
+            select(AgentRun).where(
+                AgentRun.workspace_id == workspace_id,
+                AgentRun.id == run_id,
+            )
+        )
+        if existing is not None:
+            return existing
+        ConversationRepository(self._session).get(
+            workspace_id=workspace_id,
+            conversation_id=conversation_id,
+        )
+        source = self._session.scalar(
+            select(Message).where(
+                Message.workspace_id == workspace_id,
+                Message.conversation_id == conversation_id,
+                Message.id == source_message_id,
+            )
+        )
+        if source is None:
+            raise EntityNotFoundError("message")
+        normalized_version = graph_version.strip()
+        if not normalized_version:
+            raise ValueError("graph version must not be empty")
+        run = AgentRun(
+            id=run_id,
+            workspace_id=workspace_id,
+            conversation_id=conversation_id,
+            triggered_by_message_id=source_message_id,
+            status=AgentRunStatus.RUNNING,
+            graph_version=normalized_version,
+            started_at=datetime.now(UTC),
+        )
+        self._session.add(run)
+        self._session.flush()
+        return run
+
+    def find_by_source_message(
+        self,
+        *,
+        workspace_id: UUID,
+        conversation_id: UUID,
+        source_message_id: UUID,
+    ) -> AgentRun:
+        """Return the run triggered by one scoped user message."""
+
+        run = self._session.scalar(
+            select(AgentRun).where(
+                AgentRun.workspace_id == workspace_id,
+                AgentRun.conversation_id == conversation_id,
+                AgentRun.triggered_by_message_id == source_message_id,
+            )
+        )
+        if run is None:
+            raise EntityNotFoundError("agent run")
+        return run
+
+    def cancel_by_source_message(
+        self,
+        *,
+        workspace_id: UUID,
+        conversation_id: UUID,
+        source_message_id: UUID,
+    ) -> AgentRun:
+        """Make cancellation authoritative before signalling in-process work."""
+
+        run = self.find_by_source_message(
+            workspace_id=workspace_id,
+            conversation_id=conversation_id,
+            source_message_id=source_message_id,
+        )
+        if run.status in (AgentRunStatus.PENDING, AgentRunStatus.RUNNING):
+            run.status = AgentRunStatus.CANCELLED
+            run.completed_at = datetime.now(UTC)
+            run.last_error = None
+            self._session.flush()
+        return run
+
+    def fail(self, *, workspace_id: UUID, run_id: UUID) -> AgentRun:
+        """Record a redacted terminal failure unless cancellation already won."""
+
+        run = self.get(workspace_id=workspace_id, run_id=run_id)
+        if run.status is AgentRunStatus.CANCELLED:
+            return run
+        run.status = AgentRunStatus.FAILED
+        run.completed_at = datetime.now(UTC)
+        run.last_error = "Agent execution failed"
         self._session.flush()
         return run
 
