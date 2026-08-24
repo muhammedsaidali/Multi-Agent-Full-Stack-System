@@ -1,7 +1,8 @@
 # Phase 13 - Next.js Frontend
 
-Status: `Not started`  
-Branch: `phase-13/frontend`  
+Status: `In progress`
+
+Branch: `phase-13/frontend`
 Depends on: Phase 12 complete
 
 ## Outcome
