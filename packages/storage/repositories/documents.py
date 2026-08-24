@@ -6,7 +6,13 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from packages.domain import Document, EntityNotFoundError, WorkspaceAccessError, WorkspaceMember
+from packages.domain import (
+    Document,
+    DocumentVersion,
+    EntityNotFoundError,
+    WorkspaceAccessError,
+    WorkspaceMember,
+)
 from packages.storage.repositories.workspaces import WorkspaceRepository
 
 
@@ -83,6 +89,21 @@ class DocumentRepository:
                 .order_by(Document.created_at, Document.id)
             )
         )
+
+    def get_current_version(self, *, workspace_id: UUID, document_id: UUID) -> DocumentVersion:
+        """Return the current immutable version for one active document."""
+
+        document = self.get(workspace_id=workspace_id, document_id=document_id)
+        version = self._session.scalar(
+            select(DocumentVersion).where(
+                DocumentVersion.workspace_id == workspace_id,
+                DocumentVersion.document_id == document.id,
+                DocumentVersion.version_number == document.current_version_number,
+            )
+        )
+        if version is None:
+            raise EntityNotFoundError("document version")
+        return version
 
     def soft_delete(self, *, workspace_id: UUID, document_id: UUID) -> Document:
         """Hide a document while retaining it for audit and restoration."""

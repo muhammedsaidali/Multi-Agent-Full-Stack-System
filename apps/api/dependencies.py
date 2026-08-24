@@ -10,12 +10,19 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from packages.auth import AuthenticationService, InvalidSessionError
-from packages.config import load_persistence_settings
+from packages.config import (
+    load_ingestion_settings,
+    load_object_storage_settings,
+    load_persistence_settings,
+)
 from packages.domain import User
+from packages.ingestion import CeleryJobQueue, JobQueue, create_celery_app
 from packages.models import ModelGateway, create_model_gateway
 from packages.storage import (
+    ObjectStorage,
     SessionFactory,
     create_database_engine,
+    create_minio_storage,
     create_session_factory,
     session_scope,
 )
@@ -44,6 +51,38 @@ def get_database_session() -> Iterator[Session]:
 
     with session_scope(get_session_factory()) as session:
         yield session
+
+
+@lru_cache(maxsize=1)
+def get_object_storage() -> ObjectStorage:
+    """Build the configured object-storage adapter lazily."""
+
+    return create_minio_storage(load_object_storage_settings())
+
+
+@lru_cache(maxsize=1)
+def get_job_queue() -> JobQueue:
+    """Build the configured Redis/Celery queue adapter without connecting eagerly."""
+
+    settings = load_ingestion_settings()
+    return CeleryJobQueue(
+        create_celery_app(settings),
+        queue_name=settings.ingestion_queue_name,
+        max_publish_retries=settings.ingestion_max_retries,
+        health_timeout_seconds=settings.ingestion_worker_health_timeout_seconds,
+    )
+
+
+def get_upload_max_bytes() -> int:
+    """Return the validated upload limit for request-body bounding."""
+
+    return load_object_storage_settings().upload_max_bytes
+
+
+def get_ingestion_max_retries() -> int:
+    """Return the configured worker retry allowance."""
+
+    return load_ingestion_settings().ingestion_max_retries
 
 
 def get_current_principal(

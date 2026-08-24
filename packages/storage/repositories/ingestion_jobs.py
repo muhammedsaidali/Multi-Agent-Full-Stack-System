@@ -137,3 +137,35 @@ class IngestionJobRepository:
         job.completed_at = cancelled_at
         self._session.flush()
         return True
+
+    def requeue(
+        self,
+        job: IngestionJob,
+        *,
+        requested_by_user_id: UUID,
+        max_attempts: int,
+    ) -> IngestionJob:
+        """Reset an existing version job for an explicit reindex request."""
+
+        membership = self._session.scalar(
+            select(WorkspaceMember).where(
+                WorkspaceMember.workspace_id == job.workspace_id,
+                WorkspaceMember.user_id == requested_by_user_id,
+            )
+        )
+        if membership is None:
+            raise WorkspaceAccessError
+        job.requested_by_user_id = requested_by_user_id
+        job.status = IngestionJobStatus.QUEUED
+        job.stage = IngestionStage.QUEUED
+        job.progress_percent = 0
+        job.attempt_count = 0
+        job.max_attempts = max_attempts
+        job.failure_code = None
+        job.last_error = None
+        job.cancel_requested_at = None
+        job.heartbeat_at = None
+        job.started_at = None
+        job.completed_at = None
+        self._session.flush()
+        return job
