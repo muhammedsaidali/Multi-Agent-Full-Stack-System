@@ -1,6 +1,6 @@
 # Phase 09 - Grounded Generation
 
-Status: `Ready for review`
+Status: `Complete`
 
 Branch: `phase-09/grounded-generation`  
 Depends on: Phase 08 complete

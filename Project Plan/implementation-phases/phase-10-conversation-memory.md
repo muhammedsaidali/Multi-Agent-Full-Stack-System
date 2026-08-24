@@ -1,6 +1,6 @@
 # Phase 10 - Conversation Memory
 
-Status: `Not started`  
+Status: `In progress`
 Branch: `phase-10/conversation-memory`  
 Depends on: Phase 09 complete
 

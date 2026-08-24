@@ -36,8 +36,8 @@ Do not begin the next phase before the current phase is approved and merged.
 | 06 | [Document processing](phase-06-document-processing.md) | Page-traceable parsing and chunking | Complete |
 | 07 | [Multimodal processing](phase-07-multimodal-processing.md) | Searchable, retained visual evidence | Complete |
 | 08 | [Hybrid retrieval](phase-08-hybrid-retrieval.md) | Measured dense/sparse retrieval and reranking | Complete |
-| 09 | [Grounded generation](phase-09-grounded-generation.md) | Evidence-bound answers and valid citations | Ready for review |
-| 10 | [Conversation memory](phase-10-conversation-memory.md) | Durable, isolated multi-turn context | Not started |
+| 09 | [Grounded generation](phase-09-grounded-generation.md) | Evidence-bound answers and valid citations | Complete |
+| 10 | [Conversation memory](phase-10-conversation-memory.md) | Durable, isolated multi-turn context | In progress |
 | 11 | [Multi-agent graph](phase-11-multi-agent-graph.md) | Bounded, resumable LangGraph orchestration | Not started |
 | 12 | [FastAPI backend](phase-12-fastapi-backend.md) | Stable, versioned API contracts | Not started |
 | 13 | [Next.js frontend](phase-13-nextjs-frontend.md) | Complete browser user journey | Not started |

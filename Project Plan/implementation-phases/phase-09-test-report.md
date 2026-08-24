@@ -2,7 +2,7 @@
 
 Date: 2026-08-24
 
-Status: `Ready for review`
+Status: `Complete`
 
 Branch: `phase-09/grounded-generation`
 
@@ -103,4 +103,4 @@ Hosted pull-request validation in run `32697018879`:
 
 ## Review outcome
 
-Pull request #10 is mergeable and all required local and hosted checks pass. Phase 09 satisfies its evidence isolation, citation validity, refusal, conflict, partial-answer, selected-document, persistence, and measured-quality exit gates and is ready for mentor review. It must be approved and merged before Phase 10 begins.
+Pull request #10 was approved and merged into `main` as `0179241`. Phase 09 satisfies its evidence isolation, citation validity, refusal, conflict, partial-answer, selected-document, persistence, and measured-quality exit gates and is complete.
