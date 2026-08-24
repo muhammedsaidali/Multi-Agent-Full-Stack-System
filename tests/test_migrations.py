@@ -191,6 +191,20 @@ def test_phase12_authentication_migration_is_reversible() -> None:
     assert "DROP COLUMN password_hash" in downgrade_sql
 
 
+def test_phase12_run_retrieval_link_is_reversible() -> None:
+    """Phase 12 links measured retrieval attempts to an inspectable run."""
+
+    upgrade_sql = run_alembic("upgrade", "0009_authentication:0010_agent_run_retrieval", "--sql")
+    assert "ADD COLUMN agent_run_id" in upgrade_sql
+    assert "FOREIGN KEY(workspace_id, agent_run_id)" in upgrade_sql
+    assert "ix_retrieval_events_workspace_id_agent_run_created_at" in upgrade_sql
+
+    downgrade_sql = run_alembic(
+        "downgrade", "0010_agent_run_retrieval:0009_authentication", "--sql"
+    )
+    assert "DROP COLUMN agent_run_id" in downgrade_sql
+
+
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:
     """Historical migrations must not import mutable application metadata."""
 

@@ -39,7 +39,9 @@ from packages.models import ModelGateway
 from packages.retrieval import (
     GatewayPairwiseScorer,
     HashedTermFrequencyEncoder,
+    HybridRetrievalResult,
     HybridRetrievalService,
+    RetrievalScope,
 )
 from packages.storage import (
     QdrantVectorStore,
@@ -47,7 +49,7 @@ from packages.storage import (
     create_qdrant_client,
     session_scope,
 )
-from packages.storage.repositories import ConversationMemoryRepository
+from packages.storage.repositories import ConversationMemoryRepository, RetrievalEventRepository
 
 
 class AgentGraphExecutor(Protocol):
@@ -75,6 +77,32 @@ class _DisabledWebResearch:
     def research(self, queries: tuple[str, ...]) -> tuple[ResearchEvidence, ...]:
         del queries
         return ()
+
+
+class _RecordingRetrievalService:
+    """Attach each measured retrieval attempt to the active graph run."""
+
+    def __init__(
+        self,
+        service: HybridRetrievalService,
+        repository: RetrievalEventRepository,
+        *,
+        run_id: UUID,
+    ) -> None:
+        self._service = service
+        self._repository = repository
+        self._run_id = run_id
+
+    def retrieve(self, query: str, scope: RetrievalScope) -> HybridRetrievalResult:
+        result = self._service.retrieve(query, scope)
+        self._repository.record(
+            query=query,
+            scope=scope,
+            result=result,
+            settings=load_retrieval_settings(),
+            agent_run_id=self._run_id,
+        )
+        return result
 
 
 class ProductionAgentGraphExecutor:
@@ -107,6 +135,11 @@ class ProductionAgentGraphExecutor:
                 ),
             )
             with session_scope(self._session_factory) as session:
+                recording_retrieval = _RecordingRetrievalService(
+                    retrieval,
+                    RetrievalEventRepository(session),
+                    run_id=request.run_id,
+                )
                 memory = ConversationMemoryService(
                     ConversationMemoryRepository(session),
                     QueryRewriteService(self._gateway),
@@ -117,11 +150,11 @@ class ProductionAgentGraphExecutor:
                 dependencies = AgentGraphDependencies(
                     supervisor=StructuredSupervisorAgent(self._gateway),
                     document_research=HybridRetrievalResearchAgent(
-                        retrieval,
+                        recording_retrieval,
                         source=EvidenceSource.DOCUMENT,
                     ),
                     multimodal_research=HybridRetrievalResearchAgent(
-                        retrieval,
+                        recording_retrieval,
                         source=EvidenceSource.VISUAL,
                     ),
                     web_research=_DisabledWebResearch(),

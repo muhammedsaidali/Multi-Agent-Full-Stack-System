@@ -35,6 +35,7 @@ class RetrievalEventRepository:
         scope: RetrievalScope,
         result: HybridRetrievalResult,
         settings: RetrievalSettings,
+        agent_run_id: UUID | None = None,
     ) -> RetrievalEvent:
         """Persist one event and its ordered reranked candidates transactionally."""
 
@@ -51,6 +52,7 @@ class RetrievalEventRepository:
         event = RetrievalEvent(
             workspace_id=scope.workspace_id,
             requested_by_user_id=scope.user_id,
+            agent_run_id=agent_run_id,
             query_text=normalized_query,
             selected_document_ids=[str(item) for item in scope.selected_document_ids],
             selected_version_ids=[str(item) for item in scope.selected_version_ids],
@@ -160,6 +162,39 @@ class RetrievalEventRepository:
             requested_by_user_id=requested_by_user_id,
             retrieval_event_id=retrieval_event_id,
         )
+        return list(
+            self._session.scalars(
+                select(RetrievalHit)
+                .where(
+                    RetrievalHit.workspace_id == workspace_id,
+                    RetrievalHit.retrieval_event_id == retrieval_event_id,
+                )
+                .order_by(RetrievalHit.rerank_rank, RetrievalHit.point_id)
+            )
+        )
+
+    def list_for_run(self, *, workspace_id: UUID, agent_run_id: UUID) -> list[RetrievalEvent]:
+        """Return a run's retrieval attempts in deterministic execution order."""
+
+        return list(
+            self._session.scalars(
+                select(RetrievalEvent)
+                .where(
+                    RetrievalEvent.workspace_id == workspace_id,
+                    RetrievalEvent.agent_run_id == agent_run_id,
+                )
+                .order_by(RetrievalEvent.created_at, RetrievalEvent.id)
+            )
+        )
+
+    def list_hits_for_event(
+        self,
+        *,
+        workspace_id: UUID,
+        retrieval_event_id: UUID,
+    ) -> list[RetrievalHit]:
+        """Return ordered hits after an owning run has already been authorized."""
+
         return list(
             self._session.scalars(
                 select(RetrievalHit)

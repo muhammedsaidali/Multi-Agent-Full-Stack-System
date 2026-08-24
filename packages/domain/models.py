@@ -855,6 +855,11 @@ class RetrievalEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             ["workspace_members.workspace_id", "workspace_members.user_id"],
             ondelete="RESTRICT",
         ),
+        ForeignKeyConstraint(
+            ["workspace_id", "agent_run_id"],
+            ["agent_runs.workspace_id", "agent_runs.id"],
+            ondelete="CASCADE",
+        ),
         UniqueConstraint("workspace_id", "id"),
         CheckConstraint("char_length(trim(query_text)) > 0", name="query_not_blank"),
         CheckConstraint("dense_candidate_count >= 0", name="dense_count_nonnegative"),
@@ -874,10 +879,17 @@ class RetrievalEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "requested_by_user_id",
             "created_at",
         ),
+        Index(
+            "ix_retrieval_events_workspace_id_agent_run_created_at",
+            "workspace_id",
+            "agent_run_id",
+            "created_at",
+        ),
     )
 
     workspace_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     requested_by_user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    agent_run_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
     query_text: Mapped[str] = mapped_column(Text, nullable=False)
     selected_document_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     selected_version_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
