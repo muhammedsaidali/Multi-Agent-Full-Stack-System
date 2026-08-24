@@ -18,9 +18,19 @@ from packages.domain import DuplicateEntityError, EntityNotFoundError, Workspace
 LOGGER = logging.getLogger(__name__)
 
 
-def _response(*, status_code: int, code: ApiErrorCode, message: str) -> JSONResponse:
+def _response(
+    *,
+    status_code: int,
+    code: ApiErrorCode,
+    message: str,
+    headers: Mapping[str, str] | None = None,
+) -> JSONResponse:
     payload = ErrorResponse(error=ApiError(code=code, message=message))
-    return JSONResponse(status_code=status_code, content=jsonable_encoder(payload))
+    return JSONResponse(
+        status_code=status_code,
+        content=jsonable_encoder(payload),
+        headers=headers,
+    )
 
 
 def _validation_response(error: RequestValidationError) -> JSONResponse:
@@ -102,8 +112,11 @@ def register_exception_handlers(application: FastAPI) -> None:
     ) -> JSONResponse:
         return _response(
             status_code=error.status_code,
-            code=ApiErrorCode.HTTP_ERROR,
+            code=(
+                ApiErrorCode.UNAUTHORIZED if error.status_code == 401 else ApiErrorCode.HTTP_ERROR
+            ),
             message=_http_message(error.detail),
+            headers=error.headers,
         )
 
     @application.exception_handler(Exception)

@@ -22,12 +22,19 @@ class UserRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def create(self, *, email: str, display_name: str) -> User:
+    def create(
+        self,
+        *,
+        email: str,
+        display_name: str,
+        password_hash: str | None = None,
+    ) -> User:
         """Create one user after deterministic email normalization."""
 
         user = User(
             email=_required_text(email, "email").casefold(),
             display_name=_required_text(display_name, "display_name"),
+            password_hash=password_hash,
         )
         self._session.add(user)
         try:

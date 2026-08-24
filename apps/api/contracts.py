@@ -15,6 +15,7 @@ class ApiErrorCode(StrEnum):
     NOT_FOUND = "not_found"
     CONFLICT = "conflict"
     FORBIDDEN = "forbidden"
+    UNAUTHORIZED = "unauthorized"
     HTTP_ERROR = "http_error"
     INTERNAL = "internal_error"
 

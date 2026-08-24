@@ -95,7 +95,28 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True)
     display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(512))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class AuthSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One revocable bearer session whose raw token is never persisted."""
+
+    __tablename__ = "auth_sessions"
+    __table_args__ = (
+        CheckConstraint("char_length(token_hash) = 64", name="token_hash_sha256"),
+        Index("ix_auth_sessions_user_id_expires_at", "user_id", "expires_at"),
+        Index("ix_auth_sessions_expires_at_revoked_at", "expires_at", "revoked_at"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Workspace(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
