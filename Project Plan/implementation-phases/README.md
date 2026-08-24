@@ -38,7 +38,7 @@ Do not begin the next phase before the current phase is approved and merged.
 | 08 | [Hybrid retrieval](phase-08-hybrid-retrieval.md) | Measured dense/sparse retrieval and reranking | Complete |
 | 09 | [Grounded generation](phase-09-grounded-generation.md) | Evidence-bound answers and valid citations | Complete |
 | 10 | [Conversation memory](phase-10-conversation-memory.md) | Durable, isolated multi-turn context | Complete |
-| 11 | [Multi-agent graph](phase-11-multi-agent-graph.md) | Bounded, resumable LangGraph orchestration | In progress |
+| 11 | [Multi-agent graph](phase-11-multi-agent-graph.md) | Bounded, resumable LangGraph orchestration | Ready for review |
 | 12 | [FastAPI backend](phase-12-fastapi-backend.md) | Stable, versioned API contracts | Not started |
 | 13 | [Next.js frontend](phase-13-nextjs-frontend.md) | Complete browser user journey | Not started |
 | 14 | [Security hardening](phase-14-security-hardening.md) | Authorization, upload, URL, and prompt defenses | Not started |
