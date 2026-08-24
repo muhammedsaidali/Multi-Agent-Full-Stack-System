@@ -1,6 +1,7 @@
 """Typed application configuration."""
 
 from packages.config.settings import (
+    AgentGraphSettings,
     AppEnvironment,
     ConfigurationError,
     ConversationMemorySettings,
@@ -14,6 +15,7 @@ from packages.config.settings import (
     RetrievalSettings,
     Settings,
     get_settings,
+    load_agent_graph_settings,
     load_conversation_memory_settings,
     load_document_processing_settings,
     load_grounded_generation_settings,
@@ -26,6 +28,7 @@ from packages.config.settings import (
 )
 
 __all__ = [
+    "AgentGraphSettings",
     "AppEnvironment",
     "ConfigurationError",
     "ConversationMemorySettings",
@@ -39,6 +42,7 @@ __all__ = [
     "RetrievalSettings",
     "Settings",
     "get_settings",
+    "load_agent_graph_settings",
     "load_conversation_memory_settings",
     "load_document_processing_settings",
     "load_grounded_generation_settings",

@@ -310,6 +310,25 @@ class ConversationMemorySettings(BaseSettings):
         return value
 
 
+class AgentGraphSettings(BaseSettings):
+    """Hard execution limits for bounded, resumable agent orchestration."""
+
+    model_config = SettingsConfigDict(
+        case_sensitive=False,
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    agent_graph_version: NonEmptyText = "agent-graph-v1"
+    agent_graph_max_retrieval_attempts: Annotated[int, Field(ge=1, le=2)] = 2
+    agent_graph_max_synthesis_revisions: Annotated[int, Field(ge=0, le=1)] = 1
+    agent_graph_max_subqueries: Annotated[int, Field(ge=1, le=5)] = 5
+    agent_graph_max_tool_calls: Annotated[int, Field(ge=1, le=12)] = 12
+    agent_graph_timeout_seconds: Annotated[float, Field(gt=0, le=3600)] = 120.0
+
+
 def _configuration_details(error: ValidationError) -> str:
     details: list[str] = []
     for item in error.errors(include_url=False):
@@ -419,6 +438,19 @@ def load_conversation_memory_settings(
     except ValidationError as error:
         details = _configuration_details(error)
         raise ConfigurationError(f"Invalid conversation-memory configuration: {details}") from error
+
+
+def load_agent_graph_settings(
+    *,
+    env_file: str | Path | None = ".env",
+) -> AgentGraphSettings:
+    """Load graph limits without requiring model, storage, or queue credentials."""
+
+    try:
+        return AgentGraphSettings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as error:
+        details = _configuration_details(error)
+        raise ConfigurationError(f"Invalid agent-graph configuration: {details}") from error
 
 
 @lru_cache(maxsize=1)
