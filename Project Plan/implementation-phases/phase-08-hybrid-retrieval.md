@@ -1,8 +1,11 @@
 # Phase 08 - Hybrid Retrieval
 
-Status: `Not started`  
+Status: `Ready for review`
 Branch: `phase-08/hybrid-retrieval`  
 Depends on: Phase 07 complete
+Pull request: [#9](https://github.com/muhammedsaidali/Multi-Agent-Full-Stack-System/pull/9)
+
+Verification: [Phase 08 test report](phase-08-test-report.md)
 
 ## Outcome
 

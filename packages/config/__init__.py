@@ -9,6 +9,7 @@ from packages.config.settings import (
     MultimodalProcessingSettings,
     ObjectStorageSettings,
     PersistenceSettings,
+    RetrievalSettings,
     Settings,
     get_settings,
     load_document_processing_settings,
@@ -16,6 +17,7 @@ from packages.config.settings import (
     load_multimodal_processing_settings,
     load_object_storage_settings,
     load_persistence_settings,
+    load_retrieval_settings,
     load_settings,
 )
 
@@ -28,6 +30,7 @@ __all__ = [
     "MultimodalProcessingSettings",
     "ObjectStorageSettings",
     "PersistenceSettings",
+    "RetrievalSettings",
     "Settings",
     "get_settings",
     "load_document_processing_settings",
@@ -35,5 +38,6 @@ __all__ = [
     "load_multimodal_processing_settings",
     "load_object_storage_settings",
     "load_persistence_settings",
+    "load_retrieval_settings",
     "load_settings",
 ]

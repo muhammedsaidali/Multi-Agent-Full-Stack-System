@@ -28,6 +28,7 @@ from packages.ingestion.errors import (
     InvalidPdfError,
     OcrProviderError,
     PermanentIngestionError,
+    RetrievalIndexingError,
     SourceStorageError,
     TransientIngestionError,
     VisionProviderError,
@@ -77,6 +78,7 @@ from packages.ingestion.queue import (
     QueueHealth,
     QueueUnavailableError,
 )
+from packages.ingestion.retrieval_stages import RetrievalIndexingStageHandlers
 from packages.ingestion.visual_service import VisualAssetService, VisualProcessingResult
 
 __all__ = [
@@ -128,6 +130,8 @@ __all__ = [
     "QueueUnavailableError",
     "QueuedMessage",
     "RenderedPage",
+    "RetrievalIndexingError",
+    "RetrievalIndexingStageHandlers",
     "SelectiveOcrDocumentParser",
     "SourceStorageError",
     "StageContext",

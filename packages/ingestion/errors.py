@@ -33,6 +33,10 @@ class EmbeddingProviderError(TransientIngestionError):
     """A visual or text embedding provider returned no usable vector."""
 
 
+class RetrievalIndexingError(TransientIngestionError):
+    """Qdrant indexing could not complete and is safe to retry."""
+
+
 class ArtifactStorageError(TransientIngestionError):
     """A derived page or table asset could not be stored durably."""
 

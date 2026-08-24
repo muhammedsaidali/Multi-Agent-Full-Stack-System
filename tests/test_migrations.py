@@ -44,6 +44,7 @@ def test_initial_upgrade_renders_every_domain_table_and_enum() -> None:
         "page_extraction_method",
         "visual_asset_type",
         "visual_processing_status",
+        "retrieval_event_decision",
     ):
         assert f"CREATE TYPE {enum_name}" in sql
 
@@ -68,6 +69,7 @@ def test_initial_downgrade_renders_complete_cleanup() -> None:
         "page_extraction_method",
         "visual_asset_type",
         "visual_processing_status",
+        "retrieval_event_decision",
     ):
         assert f"DROP TYPE {enum_name}" in sql
 
@@ -129,6 +131,20 @@ def test_phase07_downgrade_removes_multimodal_schema() -> None:
     assert "DROP TYPE visual_processing_status" in sql
     assert "DROP TYPE visual_asset_type" in sql
     assert "DROP CONSTRAINT uq_assets_workspace_version_id" in sql
+
+
+def test_phase08_downgrade_removes_retrieval_diagnostics() -> None:
+    """Phase 08 rollback removes candidate traces and their decision enum."""
+
+    sql = run_alembic(
+        "downgrade",
+        "0006_retrieval_diagnostics:0005_multimodal_processing",
+        "--sql",
+    )
+
+    assert "DROP TABLE retrieval_hits" in sql
+    assert "DROP TABLE retrieval_events" in sql
+    assert "DROP TYPE retrieval_event_decision" in sql
 
 
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:

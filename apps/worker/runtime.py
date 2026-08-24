@@ -9,6 +9,7 @@ from packages.config import (
     load_multimodal_processing_settings,
     load_object_storage_settings,
     load_persistence_settings,
+    load_retrieval_settings,
     load_settings,
 )
 from packages.ingestion import (
@@ -23,15 +24,19 @@ from packages.ingestion import (
     PdfPageImageExtractor,
     PdfPlumberTableExtractor,
     PerceptualImageEmbedder,
+    RetrievalIndexingStageHandlers,
     SelectiveOcrDocumentParser,
     TesseractOcrEngine,
     VisualAssetService,
 )
 from packages.ingestion.pipeline import IngestionPipeline
 from packages.models import create_model_gateway
+from packages.retrieval import HashedTermFrequencyEncoder
 from packages.storage import (
+    QdrantVectorStore,
     create_database_engine,
     create_minio_storage,
+    create_qdrant_client,
     create_session_factory,
 )
 
@@ -79,9 +84,18 @@ def get_ingestion_pipeline() -> IngestionPipeline:
     )
     handlers = dict(document_handlers.as_mapping())
     multimodal_settings = load_multimodal_processing_settings()
-    if multimodal_settings.multimodal_processing_enabled:
+    retrieval_settings = load_retrieval_settings()
+    model_settings = None
+    gateway = None
+    if (
+        multimodal_settings.multimodal_processing_enabled
+        or retrieval_settings.retrieval_indexing_enabled
+    ):
         model_settings = load_settings()
         gateway = create_model_gateway(settings=model_settings)
+    if multimodal_settings.multimodal_processing_enabled:
+        assert model_settings is not None
+        assert gateway is not None
         visual_processor = MultimodalImageProcessor(
             gateway,
             TesseractOcrEngine(timeout_seconds=multimodal_settings.multimodal_ocr_timeout_seconds),
@@ -109,4 +123,23 @@ def get_ingestion_pipeline() -> IngestionPipeline:
             create_visual_service,
         )
         handlers.update(multimodal_handlers.as_mapping())
+    if retrieval_settings.retrieval_indexing_enabled:
+        assert model_settings is not None
+        assert gateway is not None
+        retrieval_store = QdrantVectorStore(
+            create_qdrant_client(retrieval_settings),
+            retrieval_settings,
+        )
+        retrieval_handlers = RetrievalIndexingStageHandlers(
+            session_factory,
+            retrieval_store,
+            dense_encoder=GatewayTextEmbedder(
+                gateway,
+                model_version=model_settings.ollama_embedding_model,
+            ),
+            sparse_encoder=HashedTermFrequencyEncoder(
+                bucket_count=retrieval_settings.retrieval_sparse_hash_buckets
+            ),
+        )
+        handlers.update(retrieval_handlers.as_mapping())
     return IngestionPipeline(session_factory, handlers)
