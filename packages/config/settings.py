@@ -284,6 +284,32 @@ class GroundedGenerationSettings(BaseSettings):
     grounded_generation_max_attempts: Annotated[int, Field(ge=1, le=3)] = 2
 
 
+class ConversationMemorySettings(BaseSettings):
+    """Bounded prompt budgets for isolated persistent conversation memory."""
+
+    model_config = SettingsConfigDict(
+        case_sensitive=False,
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    conversation_memory_context_budget: Annotated[int, Field(ge=128, le=32768)] = 2048
+    conversation_memory_recent_messages: Annotated[int, Field(ge=1, le=50)] = 6
+    conversation_summary_budget: Annotated[int, Field(ge=32, le=4096)] = 512
+
+    @field_validator("conversation_summary_budget")
+    @classmethod
+    def require_summary_within_memory_budget(cls, value: int, info: ValidationInfo) -> int:
+        """Reserve prompt space for recent messages and the current query."""
+
+        memory_budget = info.data.get("conversation_memory_context_budget")
+        if isinstance(memory_budget, int) and value >= memory_budget:
+            raise ValueError("conversation summary budget must be smaller than memory budget")
+        return value
+
+
 def _configuration_details(error: ValidationError) -> str:
     details: list[str] = []
     for item in error.errors(include_url=False):
@@ -380,6 +406,19 @@ def load_grounded_generation_settings(
     except ValidationError as error:
         details = _configuration_details(error)
         raise ConfigurationError(f"Invalid grounded-generation configuration: {details}") from error
+
+
+def load_conversation_memory_settings(
+    *,
+    env_file: str | Path | None = ".env",
+) -> ConversationMemorySettings:
+    """Load conversation-memory limits without unrelated service credentials."""
+
+    try:
+        return ConversationMemorySettings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as error:
+        details = _configuration_details(error)
+        raise ConfigurationError(f"Invalid conversation-memory configuration: {details}") from error
 
 
 @lru_cache(maxsize=1)

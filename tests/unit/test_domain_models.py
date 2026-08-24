@@ -12,6 +12,7 @@ EXPECTED_TABLES = {
     "assets",
     "citations",
     "conversations",
+    "conversation_summaries",
     "document_child_chunks",
     "document_pages",
     "document_parent_chunks",
@@ -20,6 +21,8 @@ EXPECTED_TABLES = {
     "feedback",
     "ingestion_jobs",
     "messages",
+    "query_rewrite_influences",
+    "query_rewrites",
     "retrieval_events",
     "retrieval_hits",
     "users",
@@ -71,6 +74,13 @@ def test_child_foreign_keys_include_workspace_boundary() -> None:
         "document_parent_chunks": {"workspace_id", "document_version_id", "document_page_id"},
         "visual_assets": {"workspace_id", "document_version_id"},
         "messages": {"workspace_id", "conversation_id"},
+        "conversation_summaries": {"workspace_id", "conversation_id"},
+        "query_rewrites": {"workspace_id", "conversation_id", "source_message_id"},
+        "query_rewrite_influences": {
+            "workspace_id",
+            "conversation_id",
+            "query_rewrite_id",
+        },
         "agent_steps": {"workspace_id", "agent_run_id"},
     }
     for table_name, columns in expected.items():

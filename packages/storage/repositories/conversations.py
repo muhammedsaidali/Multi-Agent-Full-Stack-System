@@ -1,5 +1,6 @@
 """Workspace-scoped conversations and ordered messages."""
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -49,15 +50,53 @@ class ConversationRepository:
     def get(self, *, workspace_id: UUID, conversation_id: UUID) -> Conversation:
         """Return an active conversation only through its owning workspace."""
 
-        conversation = self._session.scalar(
-            select(Conversation).where(
-                Conversation.workspace_id == workspace_id,
-                Conversation.id == conversation_id,
-                Conversation.deleted_at.is_(None),
-            )
+        conversation = self._get_active(
+            workspace_id=workspace_id,
+            conversation_id=conversation_id,
+            lock=False,
         )
         if conversation is None:
             raise EntityNotFoundError("conversation")
+        return conversation
+
+    def list_for_workspace(self, *, workspace_id: UUID) -> list[Conversation]:
+        """Return active conversations without exposing another workspace."""
+
+        WorkspaceRepository(self._session).get(workspace_id)
+        return list(
+            self._session.scalars(
+                select(Conversation)
+                .where(
+                    Conversation.workspace_id == workspace_id,
+                    Conversation.deleted_at.is_(None),
+                )
+                .order_by(Conversation.updated_at.desc(), Conversation.id)
+            )
+        )
+
+    def update_title(
+        self,
+        *,
+        workspace_id: UUID,
+        conversation_id: UUID,
+        title: str,
+    ) -> Conversation:
+        """Update a title only inside the active owning workspace."""
+
+        conversation = self.get(workspace_id=workspace_id, conversation_id=conversation_id)
+        normalized_title = title.strip()
+        if not normalized_title:
+            raise ValueError("conversation title must not be empty")
+        conversation.title = normalized_title
+        self._session.flush()
+        return conversation
+
+    def soft_delete(self, *, workspace_id: UUID, conversation_id: UUID) -> Conversation:
+        """Hide a conversation while retaining its durable audit history."""
+
+        conversation = self.get(workspace_id=workspace_id, conversation_id=conversation_id)
+        conversation.deleted_at = datetime.now(UTC)
+        self._session.flush()
         return conversation
 
     def add_message(
@@ -71,7 +110,13 @@ class ConversationRepository:
     ) -> Message:
         """Append one ordered message to a workspace-owned conversation."""
 
-        self.get(workspace_id=workspace_id, conversation_id=conversation_id)
+        conversation = self._get_active(
+            workspace_id=workspace_id,
+            conversation_id=conversation_id,
+            lock=True,
+        )
+        if conversation is None:
+            raise EntityNotFoundError("conversation")
         normalized_content = content.strip()
         if not normalized_content:
             raise ValueError("message content must not be empty")
@@ -107,3 +152,19 @@ class ConversationRepository:
                 .order_by(Message.sequence_number)
             )
         )
+
+    def _get_active(
+        self,
+        *,
+        workspace_id: UUID,
+        conversation_id: UUID,
+        lock: bool,
+    ) -> Conversation | None:
+        statement = select(Conversation).where(
+            Conversation.workspace_id == workspace_id,
+            Conversation.id == conversation_id,
+            Conversation.deleted_at.is_(None),
+        )
+        if lock:
+            statement = statement.with_for_update()
+        return self._session.scalar(statement)

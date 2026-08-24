@@ -1,5 +1,9 @@
 """Workspace-aware relational repositories."""
 
+from packages.storage.repositories.conversation_memory import (
+    ConversationMemoryRepository,
+    ConversationMemorySourceError,
+)
 from packages.storage.repositories.conversations import ConversationRepository
 from packages.storage.repositories.document_processing import (
     DocumentProcessingRepository,
@@ -19,6 +23,8 @@ from packages.storage.repositories.workspaces import WorkspaceRepository
 
 __all__ = [
     "CitationSourceError",
+    "ConversationMemoryRepository",
+    "ConversationMemorySourceError",
     "ConversationRepository",
     "DocumentProcessingRepository",
     "DocumentRepository",

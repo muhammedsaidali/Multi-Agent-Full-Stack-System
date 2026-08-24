@@ -3,6 +3,7 @@
 from packages.config.settings import (
     AppEnvironment,
     ConfigurationError,
+    ConversationMemorySettings,
     DocumentProcessingSettings,
     GroundedGenerationSettings,
     IngestionSettings,
@@ -13,6 +14,7 @@ from packages.config.settings import (
     RetrievalSettings,
     Settings,
     get_settings,
+    load_conversation_memory_settings,
     load_document_processing_settings,
     load_grounded_generation_settings,
     load_ingestion_settings,
@@ -26,6 +28,7 @@ from packages.config.settings import (
 __all__ = [
     "AppEnvironment",
     "ConfigurationError",
+    "ConversationMemorySettings",
     "DocumentProcessingSettings",
     "GroundedGenerationSettings",
     "IngestionSettings",
@@ -36,6 +39,7 @@ __all__ = [
     "RetrievalSettings",
     "Settings",
     "get_settings",
+    "load_conversation_memory_settings",
     "load_document_processing_settings",
     "load_grounded_generation_settings",
     "load_ingestion_settings",
