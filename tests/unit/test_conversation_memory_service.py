@@ -123,9 +123,9 @@ def _seed_long_turn(engine: Engine) -> SeededTurn:
 
 def _settings() -> ConversationMemorySettings:
     return ConversationMemorySettings(
-        conversation_memory_token_budget=128,
+        conversation_memory_context_budget=128,
         conversation_memory_recent_messages=2,
-        conversation_summary_token_budget=32,
+        conversation_summary_budget=32,
     )
 
 
@@ -161,7 +161,7 @@ def test_long_context_is_summarized_bounded_and_persisted(database_engine: Engin
         )
 
         assert context.summary is not None
-        assert context.summary.token_count <= _settings().conversation_summary_token_budget
+        assert context.summary.token_count <= _settings().conversation_summary_budget
         assert len(context.recent_messages) == 2
         assert context.consumed_tokens <= context.token_budget
         assert context.rewrite.standalone_query == "Who approved Project Alpha?"

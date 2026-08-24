@@ -77,9 +77,9 @@ class ConversationMemoryService:
         plan = select_memory(
             prior,
             existing_summary=existing_summary,
-            token_budget=self._settings.conversation_memory_token_budget,
+            token_budget=self._settings.conversation_memory_context_budget,
             recent_message_limit=self._settings.conversation_memory_recent_messages,
-            summary_token_budget=self._settings.conversation_summary_token_budget,
+            summary_token_budget=self._settings.conversation_summary_budget,
         )
         summary = plan.existing_summary
         if plan.messages_to_summarize:
@@ -87,8 +87,8 @@ class ConversationMemoryService:
                 proposed = self._summarizer.summarize(
                     plan.messages_to_summarize,
                     existing_summary=plan.existing_summary,
-                    input_token_budget=self._settings.conversation_memory_token_budget,
-                    output_token_budget=self._settings.conversation_summary_token_budget,
+                    input_token_budget=self._settings.conversation_memory_context_budget,
+                    output_token_budget=self._settings.conversation_summary_budget,
                 )
                 persisted = self._repository.create_summary(
                     workspace_id=workspace_id,
@@ -145,7 +145,7 @@ class ConversationMemoryService:
             rewrite=rewrite,
             recent_messages=plan.recent_messages,
             summary=summary,
-            token_budget=self._settings.conversation_memory_token_budget,
+            token_budget=self._settings.conversation_memory_context_budget,
             consumed_tokens=consumed,
         )
 

@@ -295,16 +295,16 @@ class ConversationMemorySettings(BaseSettings):
         frozen=True,
     )
 
-    conversation_memory_token_budget: Annotated[int, Field(ge=128, le=32768)] = 2048
+    conversation_memory_context_budget: Annotated[int, Field(ge=128, le=32768)] = 2048
     conversation_memory_recent_messages: Annotated[int, Field(ge=1, le=50)] = 6
-    conversation_summary_token_budget: Annotated[int, Field(ge=32, le=4096)] = 512
+    conversation_summary_budget: Annotated[int, Field(ge=32, le=4096)] = 512
 
-    @field_validator("conversation_summary_token_budget")
+    @field_validator("conversation_summary_budget")
     @classmethod
     def require_summary_within_memory_budget(cls, value: int, info: ValidationInfo) -> int:
         """Reserve prompt space for recent messages and the current query."""
 
-        memory_budget = info.data.get("conversation_memory_token_budget")
+        memory_budget = info.data.get("conversation_memory_context_budget")
         if isinstance(memory_budget, int) and value >= memory_budget:
             raise ValueError("conversation summary budget must be smaller than memory budget")
         return value
