@@ -22,7 +22,12 @@ from packages.agent_graph.contracts import (
 from packages.agent_graph.dependencies import AgentGraphDependencies
 from packages.agent_graph.graph import BoundedAgentGraph
 from packages.agent_graph.nodes import AgentGraphExecutionError
-from packages.agent_graph.security import AgentGraphSecurityError
+from packages.agent_graph.security import (
+    AgentGraphSecurityError,
+    AuthorizedExternalUrl,
+    authorize_external_redirect,
+    authorize_external_url,
+)
 
 __all__ = [
     "AgentFailure",
@@ -34,6 +39,7 @@ __all__ = [
     "AgentGraphResult",
     "AgentGraphSecurityError",
     "AgentKind",
+    "AuthorizedExternalUrl",
     "BoundedAgentGraph",
     "EvidenceSource",
     "ResearchEvidence",
@@ -45,6 +51,8 @@ __all__ = [
     "TrajectoryStatus",
     "VerificationDecision",
     "VerificationResult",
+    "authorize_external_redirect",
+    "authorize_external_url",
     "checkpoint_serializer",
     "postgres_checkpointer",
 ]
