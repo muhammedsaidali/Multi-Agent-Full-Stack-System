@@ -1,6 +1,6 @@
 # Phase 13 - Next.js Frontend
 
-Status: `Ready for review`
+Status: `Complete`
 
 Branch: `phase-13/frontend`
 Depends on: Phase 12 complete
