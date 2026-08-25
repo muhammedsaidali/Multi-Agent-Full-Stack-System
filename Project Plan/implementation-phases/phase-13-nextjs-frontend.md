@@ -1,6 +1,6 @@
 # Phase 13 - Next.js Frontend
 
-Status: `In progress`
+Status: `Ready for review`
 
 Branch: `phase-13/frontend`
 Depends on: Phase 12 complete
@@ -31,7 +31,7 @@ Replace Streamlit with an accessible, responsive interface covering the complete
 - [x] Implement the document lifecycle and source-selection flows, including upload progress, durable ingestion status/failure handling, reindex/cancel/delete actions, metadata preview, and ready-source selection.
 - [x] Implement streaming chat, ordered agent-stage progress, retrieval-backed citation locators, durable stop, retry, feedback, conversation lifecycle, safe web opt-in, and Markdown export flows.
 - [x] Implement latest-run and retrieval inspection views with durable status, ordered steps, candidate/decision/token metrics, selected-evidence ranks, and retryable diagnostic loading.
-- [ ] Complete responsive, accessibility, failure-recovery, and full browser-journey acceptance.
+- [x] Complete responsive, accessibility, failure-recovery, and full register-to-feedback browser acceptance on desktop and mobile Chromium.
 
 ## Exit gate
 

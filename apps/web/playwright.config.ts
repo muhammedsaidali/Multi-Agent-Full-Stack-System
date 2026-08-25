@@ -16,6 +16,7 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "mobile-chromium", use: { ...devices["Pixel 5"] } },
   ],
   webServer: {
     command: "npm run start -- --hostname 127.0.0.1",

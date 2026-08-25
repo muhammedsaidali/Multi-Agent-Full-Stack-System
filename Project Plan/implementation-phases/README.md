@@ -40,7 +40,7 @@ Do not begin the next phase before the current phase is approved and merged.
 | 10 | [Conversation memory](phase-10-conversation-memory.md) | Durable, isolated multi-turn context | Complete |
 | 11 | [Multi-agent graph](phase-11-multi-agent-graph.md) | Bounded, resumable LangGraph orchestration | Complete |
 | 12 | [FastAPI backend](phase-12-fastapi-backend.md) | Stable, versioned API contracts | Complete |
-| 13 | [Next.js frontend](phase-13-nextjs-frontend.md) | Complete browser user journey | In progress |
+| 13 | [Next.js frontend](phase-13-nextjs-frontend.md) | Complete browser user journey | Ready for review |
 | 14 | [Security hardening](phase-14-security-hardening.md) | Authorization, upload, URL, and prompt defenses | Not started |
 | 15 | [Evaluation and observability](phase-15-evaluation-observability.md) | Measurable quality, traces, and performance | Not started |
 | 16 | [Deployment](phase-16-deployment.md) | Reproducible, recoverable deployment | Not started |
