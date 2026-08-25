@@ -24,6 +24,7 @@ import type {
   Workspace,
 } from "../types/api";
 import { Button } from "./ui/button";
+import { RunInspector } from "./run-inspector";
 
 type ActiveRun = Readonly<{
   runId: string | undefined;
@@ -471,6 +472,10 @@ export function ChatWorkspace({
               <strong>{activeRun.status === "cancelled" ? "Run stopped" : "Run interrupted"}</strong>
               <span>Retry the last question</span>
             </button>
+          )}
+
+          {activeRun.runId !== undefined && activeRun.status !== "running" && (
+            <RunInspector runId={activeRun.runId} workspaceId={workspace.id} />
           )}
         </div>
       </div>

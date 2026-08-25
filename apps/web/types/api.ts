@@ -172,16 +172,57 @@ export type RetrievalEvent = Readonly<{
   consumed_tokens: number;
   created_at: string;
   decision: "accepted" | "empty" | "low_confidence" | "budget_exhausted";
+  dense_candidate_count: number;
+  dense_model_version: string;
   diagnostics: Readonly<Record<string, unknown>>;
+  fused_candidate_count: number;
   hits: readonly RetrievalHit[];
   id: string;
+  min_relevance_score: number;
   modalities: readonly string[];
+  requested_by_user_id: string;
+  reranked_candidate_count: number;
+  reranker_model_version: string;
   selected_candidate_count: number;
+  selected_document_ids: readonly string[];
+  selected_version_ids: readonly string[];
+  sparse_candidate_count: number;
+  sparse_model_version: string;
   token_budget: number;
 }>;
 
 export type RetrievalEventList = Readonly<{
   items: readonly RetrievalEvent[];
+  run_id: string;
+  total: number;
+}>;
+
+export type AgentRun = Readonly<{
+  completed_at: string | null;
+  conversation_id: string;
+  created_at: string;
+  graph_version: string;
+  id: string;
+  started_at: string | null;
+  status: "pending" | "running" | "succeeded" | "failed" | "cancelled";
+  triggered_by_message_id: string | null;
+  updated_at: string;
+  workspace_id: string;
+}>;
+
+export type AgentStep = Readonly<{
+  completed_at: string | null;
+  id: string;
+  input_payload: Readonly<Record<string, unknown>>;
+  name: string;
+  output_payload: Readonly<Record<string, unknown>> | null;
+  sequence_number: number;
+  started_at: string | null;
+  status: "pending" | "running" | "succeeded" | "failed" | "skipped";
+}>;
+
+export type AgentStepList = Readonly<{
+  items: readonly AgentStep[];
   run_id: string;
   total: number;
 }>;

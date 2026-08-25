@@ -30,7 +30,7 @@ Replace Streamlit with an accessible, responsive interface covering the complete
 - [x] Implement authentication and workspace dashboard flows with HttpOnly FastAPI sessions and a server-side authenticated API proxy.
 - [x] Implement the document lifecycle and source-selection flows, including upload progress, durable ingestion status/failure handling, reindex/cancel/delete actions, metadata preview, and ready-source selection.
 - [x] Implement streaming chat, ordered agent-stage progress, retrieval-backed citation locators, durable stop, retry, feedback, conversation lifecycle, safe web opt-in, and Markdown export flows.
-- [ ] Implement run/retrieval inspection and evaluation views.
+- [x] Implement latest-run and retrieval inspection views with durable status, ordered steps, candidate/decision/token metrics, selected-evidence ranks, and retryable diagnostic loading.
 - [ ] Complete responsive, accessibility, failure-recovery, and full browser-journey acceptance.
 
 ## Exit gate

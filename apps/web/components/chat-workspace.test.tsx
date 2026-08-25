@@ -18,6 +18,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../services/chat", () => mocks);
+vi.mock("./run-inspector", () => ({
+  RunInspector: () => <section>Run inspector</section>,
+}));
 
 const workspace: Workspace = {
   created_at: "2026-01-01T00:00:00Z",

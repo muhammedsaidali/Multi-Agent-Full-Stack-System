@@ -1466,6 +1466,215 @@ h2 {
   font-weight: 700;
 }
 
+.run-inspector {
+  margin: 0 clamp(20px, 4vw, 56px) 30px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fbfcfa;
+}
+
+.run-inspector-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.run-inspector-heading h3,
+.run-inspector-heading p {
+  margin: 0;
+}
+
+.run-inspector-heading h3 {
+  margin-top: 4px;
+  font-family: Georgia, serif;
+  font-size: 1.55rem;
+  font-weight: 500;
+}
+
+.run-status {
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: var(--forest);
+  background: var(--mint);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.run-status--failed,
+.run-status--cancelled {
+  color: #8a2c2c;
+  background: #fae7e3;
+}
+
+.inspector-state {
+  color: var(--muted);
+}
+
+.run-metrics {
+  display: grid;
+  overflow: hidden;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0;
+  margin: 18px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.run-metrics div {
+  min-width: 0;
+  padding: 13px;
+  border-right: 1px solid var(--line);
+}
+
+.run-metrics div:last-child {
+  border-right: 0;
+}
+
+.run-metrics dt {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.run-metrics dd {
+  overflow-wrap: anywhere;
+  margin: 5px 0 0;
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+
+.inspector-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.inspector-grid > section {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+
+.inspector-grid h4 {
+  margin: 0 0 14px;
+}
+
+.inspector-grid section > p {
+  color: var(--muted);
+}
+
+.trajectory-list {
+  display: grid;
+  gap: 11px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.trajectory-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trajectory-list li > span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  background: var(--forest);
+  font-size: 0.68rem;
+}
+
+.trajectory-list strong,
+.trajectory-list small {
+  display: block;
+}
+
+.trajectory-list small {
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.retrieval-summary + .retrieval-summary {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.retrieval-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.retrieval-summary > div span {
+  color: var(--forest);
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+.retrieval-summary dl {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0 0;
+}
+
+.retrieval-summary dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.retrieval-summary dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.evidence-table-wrap {
+  overflow-x: auto;
+  margin-top: 18px;
+}
+
+.evidence-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  text-align: left;
+}
+
+.evidence-table caption {
+  margin-bottom: 9px;
+  font-weight: 750;
+  text-align: left;
+}
+
+.evidence-table th,
+.evidence-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.evidence-table th {
+  color: var(--muted);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+
 @media (max-width: 900px) {
   .workspace-frame {
     grid-template-columns: 1fr;
@@ -1520,6 +1729,14 @@ h2 {
 
   .chat-layout {
     grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .run-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .run-metrics div {
+    border-bottom: 1px solid var(--line);
   }
 }
 
@@ -1666,6 +1883,19 @@ h2 {
 
   .web-toggle {
     width: 100%;
+  }
+
+  .run-inspector {
+    padding: 18px;
+  }
+
+  .run-metrics,
+  .inspector-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .run-metrics div {
+    border-right: 0;
   }
 
   .session-detail {

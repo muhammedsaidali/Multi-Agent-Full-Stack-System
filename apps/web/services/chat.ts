@@ -1,5 +1,7 @@
 import { ApiRequestError, apiRequest } from "../lib/api-client";
 import type {
+  AgentRun,
+  AgentStepList,
   Conversation,
   ConversationDetail,
   ConversationList,
@@ -65,6 +67,18 @@ export function submitFeedback(
 export function listRunRetrieval(workspaceId: string, runId: string): Promise<RetrievalEventList> {
   return apiRequest(
     `runs/${encodeURIComponent(runId)}/retrieval?workspace_id=${encodeURIComponent(workspaceId)}`,
+  );
+}
+
+export function getRun(workspaceId: string, runId: string): Promise<AgentRun> {
+  return apiRequest(
+    `runs/${encodeURIComponent(runId)}?workspace_id=${encodeURIComponent(workspaceId)}`,
+  );
+}
+
+export function listRunSteps(workspaceId: string, runId: string): Promise<AgentStepList> {
+  return apiRequest(
+    `runs/${encodeURIComponent(runId)}/steps?workspace_id=${encodeURIComponent(workspaceId)}`,
   );
 }
 
