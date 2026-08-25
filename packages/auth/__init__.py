@@ -2,6 +2,8 @@
 
 from packages.auth.passwords import hash_password, verify_password
 from packages.auth.service import (
+    DEFAULT_ACCESS_TOKEN_TTL,
+    DEFAULT_REFRESH_TOKEN_TTL,
     DEFAULT_SESSION_TTL,
     MINIMUM_PASSWORD_LENGTH,
     AuthenticatedSession,
@@ -13,6 +15,8 @@ from packages.auth.service import (
 )
 
 __all__ = [
+    "DEFAULT_ACCESS_TOKEN_TTL",
+    "DEFAULT_REFRESH_TOKEN_TTL",
     "DEFAULT_SESSION_TTL",
     "MINIMUM_PASSWORD_LENGTH",
     "AuthenticatedSession",

@@ -105,8 +105,17 @@ class AuthSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "auth_sessions"
     __table_args__ = (
         CheckConstraint("char_length(token_hash) = 64", name="token_hash_sha256"),
+        CheckConstraint(
+            "refresh_token_hash IS NULL OR char_length(refresh_token_hash) = 64",
+            name="refresh_token_hash_sha256",
+        ),
         Index("ix_auth_sessions_user_id_expires_at", "user_id", "expires_at"),
         Index("ix_auth_sessions_expires_at_revoked_at", "expires_at", "revoked_at"),
+        Index(
+            "ix_auth_sessions_refresh_expires_at_revoked_at",
+            "refresh_expires_at",
+            "revoked_at",
+        ),
     )
 
     user_id: Mapped[UUID] = mapped_column(
@@ -116,6 +125,8 @@ class AuthSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    refresh_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    refresh_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

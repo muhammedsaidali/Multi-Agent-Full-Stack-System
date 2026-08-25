@@ -56,7 +56,9 @@ def test_register_login_logout_and_revocation_contract(client: TestClient) -> No
     assert response.status_code == 201
     registered = response.json()
     first_token = registered["access_token"]
+    first_refresh = registered["refresh_token"]
     assert registered["token_type"] == "bearer"
+    assert registered["refresh_expires_at"] > registered["expires_at"]
     assert registered["user"]["email"] == "person@example.com"
     assert "password" not in response.text
 
@@ -79,6 +81,26 @@ def test_register_login_logout_and_revocation_contract(client: TestClient) -> No
     assert login.status_code == 200
     second_token = login.json()["access_token"]
     assert second_token != first_token
+
+    refreshed = client.post(
+        "/v1/auth/refresh",
+        json={"refresh_token": first_refresh},
+    )
+    assert refreshed.status_code == 200
+    refreshed_payload = refreshed.json()
+    assert refreshed_payload["access_token"] != first_token
+    assert refreshed_payload["refresh_token"] != first_refresh
+    reused_refresh = client.post(
+        "/v1/auth/refresh",
+        json={"refresh_token": first_refresh},
+    )
+    assert reused_refresh.status_code == 401
+
+    revoked_access = client.post(
+        "/v1/auth/logout",
+        headers={"Authorization": f"Bearer {first_token}"},
+    )
+    assert revoked_access.status_code == 401
 
     logged_out = client.post(
         "/v1/auth/logout",
@@ -131,10 +153,15 @@ def test_openapi_documents_all_authentication_contracts(client: TestClient) -> N
     assert set(schema["paths"]) >= {
         "/v1/auth/register",
         "/v1/auth/login",
+        "/v1/auth/refresh",
         "/v1/auth/logout",
     }
     register = schema["paths"]["/v1/auth/register"]["post"]
     assert register["requestBody"]["required"] is True
     assert register["responses"]["201"]["content"]["application/json"]["schema"] == {
         "$ref": "#/components/schemas/TokenResponse"
+    }
+    refresh = schema["paths"]["/v1/auth/refresh"]["post"]
+    assert refresh["requestBody"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/RefreshRequest"
     }

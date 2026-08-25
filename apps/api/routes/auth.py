@@ -13,7 +13,12 @@ from apps.api.dependencies import (
     get_current_principal,
     get_database_session,
 )
-from packages.auth import AuthenticationService, InvalidCredentialsError
+from packages.auth import (
+    AuthenticatedSession,
+    AuthenticationService,
+    InvalidCredentialsError,
+    InvalidSessionError,
+)
 
 DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
@@ -37,6 +42,14 @@ class LoginRequest(BaseModel):
     password: SecretStr = Field(min_length=1, max_length=128)
 
 
+class RefreshRequest(BaseModel):
+    """One opaque refresh credential that must rotate after use."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    refresh_token: SecretStr = Field(min_length=32, max_length=512)
+
+
 class UserResponse(BaseModel):
     """Public identity data safe to return to an authenticated client."""
 
@@ -57,10 +70,22 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     expires_at: datetime
+    refresh_token: str
+    refresh_expires_at: datetime
     user: UserResponse
 
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
+
+
+def _token_response(result: AuthenticatedSession) -> TokenResponse:
+    return TokenResponse(
+        access_token=result.access_token,
+        expires_at=result.expires_at,
+        refresh_token=result.refresh_token,
+        refresh_expires_at=result.refresh_expires_at,
+        user=UserResponse.model_validate(result.user),
+    )
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
@@ -75,11 +100,7 @@ def register(
         display_name=request.display_name,
         password=request.password.get_secret_value(),
     )
-    return TokenResponse(
-        access_token=result.access_token,
-        expires_at=result.expires_at,
-        user=UserResponse.model_validate(result.user),
-    )
+    return _token_response(result)
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -100,11 +121,25 @@ def login(
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         ) from error
-    return TokenResponse(
-        access_token=result.access_token,
-        expires_at=result.expires_at,
-        user=UserResponse.model_validate(result.user),
-    )
+    return _token_response(result)
+
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh(
+    request: RefreshRequest,
+    session: Annotated[Session, Depends(get_database_session)],
+) -> TokenResponse:
+    """Rotate a valid refresh credential and revoke its complete prior session."""
+
+    try:
+        result = AuthenticationService(session).refresh(request.refresh_token.get_secret_value())
+    except InvalidSessionError as error:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired authentication session",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from error
+    return _token_response(result)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -120,6 +155,7 @@ def logout(
 
 __all__ = [
     "LoginRequest",
+    "RefreshRequest",
     "RegisterRequest",
     "TokenResponse",
     "UserResponse",
