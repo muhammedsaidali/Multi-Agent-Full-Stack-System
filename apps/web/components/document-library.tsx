@@ -21,7 +21,13 @@ import { Button } from "./ui/button";
 
 type PendingJob = Readonly<{ documentId: string; jobId: string }>;
 
-export function DocumentLibrary({ workspace }: Readonly<{ workspace: Workspace }>) {
+export function DocumentLibrary({
+  onSourceSelectionChange,
+  workspace,
+}: Readonly<{
+  onSourceSelectionChange?: (documentIds: readonly string[]) => void;
+  workspace: Workspace;
+}>) {
   const [documents, setDocuments] = useState<readonly DocumentRecord[]>([]);
   const [selectedSources, setSelectedSources] = useState<readonly string[]>([]);
   const [previewId, setPreviewId] = useState<string | undefined>();
@@ -33,6 +39,10 @@ export function DocumentLibrary({ workspace }: Readonly<{ workspace: Workspace }
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | undefined>();
   const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    onSourceSelectionChange?.(selectedSources);
+  }, [onSourceSelectionChange, selectedSources]);
 
   useEffect(() => {
     let active = true;

@@ -95,3 +95,93 @@ export type IngestionJob = Readonly<{
   updated_at: string;
   workspace_id: string;
 }>;
+
+export type MessageRole = "system" | "user" | "assistant" | "tool";
+
+export type MessageRecord = Readonly<{
+  content: string;
+  created_at: string;
+  id: string;
+  model_name: string | null;
+  role: MessageRole;
+  sequence_number: number;
+}>;
+
+export type Conversation = Readonly<{
+  created_at: string;
+  created_by_user_id: string;
+  id: string;
+  title: string;
+  updated_at: string;
+  workspace_id: string;
+}>;
+
+export type ConversationDetail = Conversation &
+  Readonly<{
+    messages: readonly MessageRecord[];
+  }>;
+
+export type ConversationList = Readonly<{
+  items: readonly Conversation[];
+  total: number;
+}>;
+
+export type ChatRunStatus = "idle" | "running" | "completed" | "cancelled" | "failed";
+
+export type ChatAgentStep = Readonly<{
+  detail: string;
+  node: string;
+  ordinal: number;
+  status: string;
+}>;
+
+export type Feedback = Readonly<{
+  comment: string | null;
+  created_at: string;
+  id: string;
+  message_id: string;
+  rating: -1 | 1;
+  updated_at: string;
+  user_id: string;
+  workspace_id: string;
+}>;
+
+export type RetrievalHit = Readonly<{
+  dense_rank: number | null;
+  dense_score: number | null;
+  document_id: string;
+  document_page_id: string | null;
+  document_version_id: string;
+  evidence_id: string;
+  fused_rank: number;
+  id: string;
+  modality: string;
+  parent_id: string;
+  payload_snapshot: Readonly<Record<string, unknown>>;
+  point_id: string;
+  rerank_rank: number;
+  rerank_score: number;
+  rrf_score: number;
+  selected: boolean;
+  selected_rank: number | null;
+  sparse_rank: number | null;
+  sparse_score: number | null;
+}>;
+
+export type RetrievalEvent = Readonly<{
+  consumed_tokens: number;
+  created_at: string;
+  decision: "accepted" | "empty" | "low_confidence" | "budget_exhausted";
+  diagnostics: Readonly<Record<string, unknown>>;
+  hits: readonly RetrievalHit[];
+  id: string;
+  modalities: readonly string[];
+  selected_candidate_count: number;
+  token_budget: number;
+}>;
+
+export type RetrievalEventList = Readonly<{
+  items: readonly RetrievalEvent[];
+  run_id: string;
+  total: number;
+}>;

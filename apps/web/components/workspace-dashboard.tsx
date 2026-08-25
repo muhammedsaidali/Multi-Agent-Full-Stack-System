@@ -8,6 +8,7 @@ import { logout } from "../services/auth";
 import { createWorkspace, listWorkspaces } from "../services/workspaces";
 import type { Session, Workspace } from "../types/api";
 import { AppShell } from "./app-shell";
+import { ChatWorkspace } from "./chat-workspace";
 import { DocumentLibrary } from "./document-library";
 import { Button } from "./ui/button";
 import { StatusPill } from "./ui/status-pill";
@@ -23,6 +24,7 @@ export function WorkspaceDashboard({
   const [creating, setCreating] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [selectedDocumentIds, setSelectedDocumentIds] = useState<readonly string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -75,6 +77,7 @@ export function WorkspaceDashboard({
       const workspace = await createWorkspace(name);
       setWorkspaces((current) => [...current, workspace]);
       setSelectedWorkspaceId(workspace.id);
+      setSelectedDocumentIds([]);
       form.reset();
     } catch (caught) {
       setError(
@@ -168,6 +171,7 @@ export function WorkspaceDashboard({
                 key={workspace.id}
                 onClick={() => {
                   setSelectedWorkspaceId(workspace.id);
+                  setSelectedDocumentIds([]);
                 }}
                 type="button"
               >
@@ -213,7 +217,17 @@ export function WorkspaceDashboard({
       </section>
 
       {selectedWorkspace !== undefined && (
-        <DocumentLibrary workspace={selectedWorkspace} />
+        <>
+          <DocumentLibrary
+            onSourceSelectionChange={setSelectedDocumentIds}
+            workspace={selectedWorkspace}
+          />
+          <ChatWorkspace
+            key={selectedWorkspace.id}
+            selectedDocumentIds={selectedDocumentIds}
+            workspace={selectedWorkspace}
+          />
+        </>
       )}
     </AppShell>
   );
