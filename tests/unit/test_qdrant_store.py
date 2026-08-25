@@ -12,6 +12,7 @@ from packages.config import RetrievalSettings
 from packages.retrieval import (
     DenseVectorKind,
     EvidenceModality,
+    RetrievalChannel,
     RetrievalPayload,
     RetrievalScope,
     SparseVectorValues,
@@ -19,6 +20,7 @@ from packages.retrieval import (
 from packages.storage import (
     InvalidRetrievalVectorError,
     QdrantSchemaMismatchError,
+    QdrantStoreError,
     QdrantVectorStore,
 )
 
@@ -168,6 +170,26 @@ def test_dense_search_enforces_user_workspace_document_modality_and_deletion() -
     results = store.dense_search((1.0, 0.0, 0.0), scope=scope)
 
     assert [candidate.point_id for candidate in results] == [allowed.point_id]
+
+
+def test_provider_result_is_revalidated_and_cross_workspace_payload_fails_closed() -> None:
+    """TC-14.2: provider-side filter failure cannot return foreign vector content."""
+
+    foreign = _text_payload(7, workspace_id=WORKSPACE_B, document_version_id=VERSION_B)
+    point = models.ScoredPoint(
+        id=foreign.point_id,
+        version=1,
+        score=1.0,
+        payload=foreign.to_qdrant_payload(),
+    )
+    scope = RetrievalScope(user_id=USER_A, workspace_id=WORKSPACE_A)
+
+    with pytest.raises(QdrantStoreError, match="outside the authorized scope"):
+        QdrantVectorStore._candidates(
+            (point,),
+            channel=RetrievalChannel.DENSE,
+            scope=scope,
+        )
 
 
 def test_sparse_search_returns_exact_lexical_match_inside_scope() -> None:

@@ -28,7 +28,7 @@ from apps.api.dependencies import (
 )
 from packages.agent_graph import AgentGraphAuthorization, AgentGraphRequest, AgentGraphResult
 from packages.config import load_agent_graph_settings
-from packages.domain import AgentRunStatus, Feedback, MessageRole, User
+from packages.domain import AgentRunStatus, Feedback, MessageRole, User, WorkspaceRole
 from packages.storage import SessionFactory, session_scope
 from packages.storage.repositories import (
     AgentRunRepository,
@@ -126,9 +126,10 @@ def stream_chat(
 ) -> StreamingResponse:
     """Persist a user turn, then stream a real bounded graph execution."""
 
-    WorkspaceRepository(session).get_for_user(
+    WorkspaceRepository(session).require_role(
         workspace_id=payload.workspace_id,
         user_id=user.id,
+        minimum_role=WorkspaceRole.MEMBER,
     )
     conversations = ConversationRepository(session)
     conversations.get(
@@ -198,9 +199,10 @@ def stop_chat(
 ) -> StopChatResponse:
     """Persist cancellation before signalling the active stream."""
 
-    WorkspaceRepository(session).get_for_user(
+    WorkspaceRepository(session).require_role(
         workspace_id=payload.workspace_id,
         user_id=user.id,
+        minimum_role=WorkspaceRole.MEMBER,
     )
     run = AgentRunRepository(session).cancel_by_source_message(
         workspace_id=payload.workspace_id,
@@ -224,6 +226,11 @@ def submit_feedback(
 ) -> FeedbackResponse:
     """Create or update the current member's feedback for an answer."""
 
+    WorkspaceRepository(session).require_role(
+        workspace_id=payload.workspace_id,
+        user_id=user.id,
+        minimum_role=WorkspaceRole.MEMBER,
+    )
     feedback = FeedbackRepository(session).upsert(
         workspace_id=payload.workspace_id,
         message_id=message_id,

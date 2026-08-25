@@ -12,9 +12,13 @@ from sqlalchemy.pool import StaticPool
 
 from apps.api.dependencies import get_database_session
 from apps.api.main import create_application
-from packages.domain import Base, MessageRole
+from packages.domain import Base, MessageRole, WorkspaceRole
 from packages.storage import SessionFactory, create_session_factory, session_scope
-from packages.storage.repositories import ConversationRepository
+from packages.storage.repositories import (
+    ConversationRepository,
+    UserRepository,
+    WorkspaceRepository,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,6 +180,45 @@ def test_conversation_access_is_tenant_scoped_and_missing_ids_are_stable(
     )
     assert invalid.status_code == 422
     assert invalid.json()["error"]["code"] == "request_validation_error"
+
+
+def test_viewer_can_read_but_cannot_create_or_delete_conversations(api: ApiHarness) -> None:
+    owner_token, workspace_id = _identity_and_workspace(api.client, "role-owner@example.com")
+    viewer_token, _ = _identity_and_workspace(api.client, "role-viewer@example.com")
+    with session_scope(api.session_factory) as session:
+        viewer = UserRepository(session).get_by_email("role-viewer@example.com")
+        WorkspaceRepository(session).add_member(
+            workspace_id=UUID(workspace_id),
+            user_id=viewer.id,
+            role=WorkspaceRole.VIEWER,
+        )
+    created = api.client.post(
+        "/v1/conversations",
+        json={"workspace_id": workspace_id, "title": "Owner conversation"},
+        headers=_headers(owner_token),
+    ).json()
+
+    listed = api.client.get(
+        "/v1/conversations",
+        params={"workspace_id": workspace_id},
+        headers=_headers(viewer_token),
+    )
+    assert listed.status_code == 200
+    assert listed.json()["items"][0]["id"] == created["id"]
+
+    create = api.client.post(
+        "/v1/conversations",
+        json={"workspace_id": workspace_id, "title": "Viewer conversation"},
+        headers=_headers(viewer_token),
+    )
+    assert create.status_code == 403
+
+    delete = api.client.delete(
+        f"/v1/conversations/{created['id']}",
+        params={"workspace_id": workspace_id},
+        headers=_headers(viewer_token),
+    )
+    assert delete.status_code == 403
 
 
 def test_openapi_documents_conversation_lifecycle_contracts(api: ApiHarness) -> None:

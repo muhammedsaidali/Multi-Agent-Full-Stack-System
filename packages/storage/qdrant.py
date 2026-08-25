@@ -185,7 +185,11 @@ class QdrantVectorStore:
             with_payload=True,
             with_vectors=False,
         )
-        return self._candidates(response.points, channel=RetrievalChannel.DENSE)
+        return self._candidates(
+            response.points,
+            channel=RetrievalChannel.DENSE,
+            scope=scope,
+        )
 
     def sparse_search(
         self,
@@ -205,7 +209,11 @@ class QdrantVectorStore:
             with_payload=True,
             with_vectors=False,
         )
-        return self._candidates(response.points, channel=RetrievalChannel.SPARSE)
+        return self._candidates(
+            response.points,
+            channel=RetrievalChannel.SPARSE,
+            scope=scope,
+        )
 
     @staticmethod
     def build_filter(scope: RetrievalScope) -> models.Filter:
@@ -303,6 +311,7 @@ class QdrantVectorStore:
         points: Sequence[models.ScoredPoint],
         *,
         channel: RetrievalChannel,
+        scope: RetrievalScope,
     ) -> tuple[RetrievedCandidate, ...]:
         ordered = sorted(points, key=lambda point: (-point.score, str(point.id)))
         candidates: list[RetrievedCandidate] = []
@@ -314,6 +323,8 @@ class QdrantVectorStore:
                 point_id=point_id,
                 payload=cast(dict[str, object], point.payload),
             )
+            if not _payload_matches_scope(payload, scope):
+                raise QdrantStoreError("Qdrant returned evidence outside the authorized scope")
             candidates.append(
                 RetrievedCandidate(
                     point_id=point_id,
@@ -324,6 +335,23 @@ class QdrantVectorStore:
                 )
             )
         return tuple(candidates)
+
+
+def _payload_matches_scope(payload: RetrievalPayload, scope: RetrievalScope) -> bool:
+    """Revalidate provider output so a bad filter or payload fails closed."""
+
+    if (
+        payload.workspace_id != scope.workspace_id
+        or scope.user_id not in payload.authorized_user_ids
+    ):
+        return False
+    if payload.deleted and not scope.include_deleted:
+        return False
+    if scope.selected_document_ids and payload.document_id not in scope.selected_document_ids:
+        return False
+    if scope.selected_version_ids and payload.document_version_id not in scope.selected_version_ids:
+        return False
+    return payload.modality in scope.modalities
 
 
 def create_qdrant_client(settings: RetrievalSettings) -> QdrantClient:

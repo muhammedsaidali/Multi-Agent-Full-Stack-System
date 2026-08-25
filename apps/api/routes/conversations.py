@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from apps.api.dependencies import get_current_user, get_database_session
-from packages.domain import Conversation, Message, MessageRole, User
+from packages.domain import Conversation, Message, MessageRole, User, WorkspaceRole
 from packages.storage.repositories import ConversationRepository, WorkspaceRepository
 
 ConversationTitle = Annotated[
@@ -86,6 +86,11 @@ def create_conversation(
 ) -> ConversationResponse:
     """Create a conversation only for a current workspace member."""
 
+    WorkspaceRepository(session).require_role(
+        workspace_id=request.workspace_id,
+        user_id=user.id,
+        minimum_role=WorkspaceRole.MEMBER,
+    )
     conversation = ConversationRepository(session).create(
         workspace_id=request.workspace_id,
         created_by_user_id=user.id,
@@ -146,7 +151,11 @@ def delete_conversation(
 ) -> Response:
     """Soft-delete one conversation without destroying its audit history."""
 
-    WorkspaceRepository(session).get_for_user(workspace_id=workspace_id, user_id=user.id)
+    WorkspaceRepository(session).require_role(
+        workspace_id=workspace_id,
+        user_id=user.id,
+        minimum_role=WorkspaceRole.MEMBER,
+    )
     ConversationRepository(session).soft_delete(
         workspace_id=workspace_id,
         conversation_id=conversation_id,

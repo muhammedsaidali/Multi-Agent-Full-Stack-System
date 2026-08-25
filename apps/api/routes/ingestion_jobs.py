@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from apps.api.dependencies import get_current_user, get_database_session, get_job_queue
-from packages.domain import IngestionJob, IngestionJobStatus, IngestionStage, User
+from packages.domain import IngestionJob, IngestionJobStatus, IngestionStage, User, WorkspaceRole
 from packages.ingestion import JobQueue, QueueError
 from packages.storage.repositories import IngestionJobRepository, WorkspaceRepository
 
@@ -80,7 +80,11 @@ def cancel_ingestion_job(
 ) -> IngestionCancellationResponse:
     """Commit cancellation before issuing a best-effort queue revocation."""
 
-    WorkspaceRepository(session).get_for_user(workspace_id=workspace_id, user_id=user.id)
+    WorkspaceRepository(session).require_role(
+        workspace_id=workspace_id,
+        user_id=user.id,
+        minimum_role=WorkspaceRole.MEMBER,
+    )
     repository = IngestionJobRepository(session)
     job = repository.get(workspace_id=workspace_id, job_id=job_id)
     assert job is not None

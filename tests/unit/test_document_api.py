@@ -173,7 +173,9 @@ def test_upload_returns_durable_document_version_and_job_ids(api: ApiHarness) ->
 
 def test_upload_validation_and_cross_tenant_access_are_rejected(api: ApiHarness) -> None:
     owner_token, workspace_id = _identity_and_workspace(api.client, "owner@example.com")
-    outsider_token, _ = _identity_and_workspace(api.client, "outsider@example.com")
+    outsider_token, outsider_workspace_id = _identity_and_workspace(
+        api.client, "outsider@example.com"
+    )
 
     invalid = api.client.post(
         "/v1/documents/upload",
@@ -191,6 +193,20 @@ def test_upload_validation_and_cross_tenant_access_are_rejected(api: ApiHarness)
     )
     assert forbidden.status_code == 403
     assert forbidden.json()["error"]["code"] == "forbidden"
+
+    owner_upload = api.client.post(
+        "/v1/documents/upload",
+        data={"workspace_id": workspace_id, "title": "Owner document"},
+        files={"file": ("owner.pdf", b"%PDF-1.7\nowner\n%%EOF", "application/pdf")},
+        headers=_headers(owner_token),
+    ).json()
+    guessed = api.client.get(
+        f"/v1/documents/{owner_upload['document_id']}",
+        params={"workspace_id": outsider_workspace_id},
+        headers=_headers(outsider_token),
+    )
+    assert guessed.status_code == 404
+    assert str(owner_upload["document_id"]) not in guessed.text
 
 
 def test_openapi_documents_multipart_upload_and_lifecycle_routes(api: ApiHarness) -> None:
@@ -211,7 +227,9 @@ def test_openapi_documents_multipart_upload_and_lifecycle_routes(api: ApiHarness
 
 def test_visual_preview_is_short_lived_and_workspace_scoped(api: ApiHarness) -> None:
     token, workspace_id = _identity_and_workspace(api.client, "visual-owner@example.com")
-    outsider_token, _ = _identity_and_workspace(api.client, "visual-outsider@example.com")
+    outsider_token, outsider_workspace_id = _identity_and_workspace(
+        api.client, "visual-outsider@example.com"
+    )
     upload = api.client.post(
         "/v1/documents/upload",
         data={"workspace_id": workspace_id, "title": "Visual report"},
@@ -264,6 +282,14 @@ def test_visual_preview_is_short_lived_and_workspace_scoped(api: ApiHarness) -> 
         headers=_headers(outsider_token),
     )
     assert forbidden.status_code == 403
+
+    guessed = api.client.get(
+        f"/v1/documents/visual-assets/{visual_id}/preview",
+        params={"workspace_id": outsider_workspace_id},
+        headers=_headers(outsider_token),
+    )
+    assert guessed.status_code == 404
+    assert "memory://" not in guessed.text
 
 
 def test_viewer_can_read_but_cannot_upload_delete_or_reindex_documents(
