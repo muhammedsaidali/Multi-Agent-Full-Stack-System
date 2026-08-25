@@ -7,7 +7,9 @@ class WorkspaceRole(StrEnum):
     """A user's authority within one workspace."""
 
     OWNER = "owner"
+    ADMIN = "admin"
     MEMBER = "member"
+    VIEWER = "viewer"
 
 
 class DocumentStatus(StrEnum):

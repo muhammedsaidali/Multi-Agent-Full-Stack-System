@@ -25,6 +25,7 @@ from packages.domain import (
     VisualAsset,
     VisualAssetType,
     VisualProcessingStatus,
+    WorkspaceRole,
 )
 from packages.ingestion import InMemoryJobQueue
 from packages.storage import (
@@ -33,6 +34,7 @@ from packages.storage import (
     create_session_factory,
     session_scope,
 )
+from packages.storage.repositories import UserRepository, WorkspaceRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -262,3 +264,67 @@ def test_visual_preview_is_short_lived_and_workspace_scoped(api: ApiHarness) -> 
         headers=_headers(outsider_token),
     )
     assert forbidden.status_code == 403
+
+
+def test_viewer_can_read_but_cannot_upload_delete_or_reindex_documents(
+    api: ApiHarness,
+) -> None:
+    """TC-14.5: a read-only membership cannot mutate document state."""
+
+    owner_token, workspace_id = _identity_and_workspace(api.client, "role-owner@example.com")
+    viewer_token, _ = _identity_and_workspace(api.client, "role-viewer@example.com")
+    with session_scope(api.session_factory) as session:
+        viewer = UserRepository(session).get_by_email("role-viewer@example.com")
+        WorkspaceRepository(session).add_member(
+            workspace_id=UUID(workspace_id),
+            user_id=viewer.id,
+            role=WorkspaceRole.VIEWER,
+        )
+
+    uploaded = api.client.post(
+        "/v1/documents/upload",
+        data={"workspace_id": workspace_id, "title": "Owner document"},
+        files={"file": ("owner.pdf", b"%PDF-1.7\nowner\n%%EOF", "application/pdf")},
+        headers=_headers(owner_token),
+    )
+    assert uploaded.status_code == 202
+    document_id = uploaded.json()["document_id"]
+
+    listed = api.client.get(
+        "/v1/documents",
+        params={"workspace_id": workspace_id},
+        headers=_headers(viewer_token),
+    )
+    assert listed.status_code == 200
+    assert listed.json()["items"][0]["id"] == document_id
+
+    get_document = api.client.get(
+        f"/v1/documents/{document_id}",
+        params={"workspace_id": workspace_id},
+        headers=_headers(viewer_token),
+    )
+    assert get_document.status_code == 200
+
+    queue_count = len(api.queue.enqueued)
+    reindex = api.client.post(
+        f"/v1/documents/{document_id}/reindex",
+        params={"workspace_id": workspace_id},
+        headers=_headers(viewer_token),
+    )
+    assert reindex.status_code == 403
+    assert len(api.queue.enqueued) == queue_count
+
+    delete = api.client.delete(
+        f"/v1/documents/{document_id}",
+        params={"workspace_id": workspace_id},
+        headers=_headers(viewer_token),
+    )
+    assert delete.status_code == 403
+
+    upload = api.client.post(
+        "/v1/documents/upload",
+        data={"workspace_id": workspace_id, "title": "Viewer document"},
+        files={"file": ("viewer.pdf", b"%PDF-1.7\nviewer\n%%EOF", "application/pdf")},
+        headers=_headers(viewer_token),
+    )
+    assert upload.status_code == 403

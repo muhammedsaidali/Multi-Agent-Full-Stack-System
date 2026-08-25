@@ -205,6 +205,25 @@ def test_phase12_run_retrieval_link_is_reversible() -> None:
     assert "DROP COLUMN agent_run_id" in downgrade_sql
 
 
+def test_phase14_workspace_roles_are_reversible() -> None:
+    """Phase 14 expands roles and safely maps them during rollback."""
+
+    upgrade_sql = run_alembic("upgrade", "0010_agent_run_retrieval:0011_workspace_roles", "--sql")
+    assert (
+        "CREATE TYPE workspace_role_v2 AS ENUM ('OWNER', 'ADMIN', 'MEMBER', 'VIEWER')"
+        in upgrade_sql
+    )
+    assert "ALTER COLUMN role TYPE workspace_role_v2" in upgrade_sql
+    assert "ALTER TYPE workspace_role_v2 RENAME TO workspace_role" in upgrade_sql
+
+    downgrade_sql = run_alembic(
+        "downgrade", "0011_workspace_roles:0010_agent_run_retrieval", "--sql"
+    )
+    assert "WHERE role IN ('ADMIN', 'VIEWER')" in downgrade_sql
+    assert "CREATE TYPE workspace_role_v1 AS ENUM ('OWNER', 'MEMBER')" in downgrade_sql
+    assert "ALTER TYPE workspace_role_v1 RENAME TO workspace_role" in downgrade_sql
+
+
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:
     """Historical migrations must not import mutable application metadata."""
 

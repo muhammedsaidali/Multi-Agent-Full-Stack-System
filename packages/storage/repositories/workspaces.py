@@ -16,6 +16,13 @@ from packages.domain import (
     WorkspaceRole,
 )
 
+_ROLE_RANK = {
+    WorkspaceRole.VIEWER: 0,
+    WorkspaceRole.MEMBER: 1,
+    WorkspaceRole.ADMIN: 2,
+    WorkspaceRole.OWNER: 3,
+}
+
 
 def _workspace_name(value: str) -> str:
     normalized = value.strip()
@@ -51,10 +58,18 @@ class WorkspaceRepository:
         self._session.flush()
         return workspace
 
-    def add_member(self, *, workspace_id: UUID, user_id: UUID) -> WorkspaceMember:
-        """Add an existing user as a regular workspace member."""
+    def add_member(
+        self,
+        *,
+        workspace_id: UUID,
+        user_id: UUID,
+        role: WorkspaceRole = WorkspaceRole.MEMBER,
+    ) -> WorkspaceMember:
+        """Add an existing user with a non-owner workspace role."""
 
         self.get(workspace_id)
+        if role is WorkspaceRole.OWNER:
+            raise ValueError("owner membership is created with the workspace")
         user = self._session.scalar(
             select(User).where(User.id == user_id, User.is_active.is_(True))
         )
@@ -63,7 +78,7 @@ class WorkspaceRepository:
         membership = WorkspaceMember(
             workspace_id=workspace_id,
             user_id=user_id,
-            role=WorkspaceRole.MEMBER,
+            role=role,
         )
         self._session.add(membership)
         try:
@@ -121,5 +136,20 @@ class WorkspaceRepository:
             )
         )
         if membership is None:
+            raise WorkspaceAccessError
+        return membership
+
+    def require_role(
+        self,
+        *,
+        workspace_id: UUID,
+        user_id: UUID,
+        minimum_role: WorkspaceRole,
+    ) -> WorkspaceMember:
+        """Return membership only when its role meets the required authority."""
+
+        self.get(workspace_id)
+        membership = self.get_membership(workspace_id=workspace_id, user_id=user_id)
+        if _ROLE_RANK[membership.role] < _ROLE_RANK[minimum_role]:
             raise WorkspaceAccessError
         return membership

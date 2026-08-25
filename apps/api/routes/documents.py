@@ -18,7 +18,15 @@ from apps.api.dependencies import (
     get_upload_max_bytes,
 )
 from packages.documents import DocumentLifecycleService, DocumentUploadFailedError
-from packages.domain import Asset, Document, DocumentStatus, EntityNotFoundError, UploadStatus, User
+from packages.domain import (
+    Asset,
+    Document,
+    DocumentStatus,
+    EntityNotFoundError,
+    UploadStatus,
+    User,
+    WorkspaceRole,
+)
 from packages.ingestion import JobQueue
 from packages.storage import ObjectStorage, UploadValidationError
 from packages.storage.repositories import (
@@ -202,7 +210,11 @@ def delete_document(
 ) -> Response:
     """Soft-delete one document after membership authorization."""
 
-    WorkspaceRepository(session).get_for_user(workspace_id=workspace_id, user_id=user.id)
+    WorkspaceRepository(session).require_role(
+        workspace_id=workspace_id,
+        user_id=user.id,
+        minimum_role=WorkspaceRole.MEMBER,
+    )
     DocumentRepository(session).soft_delete(
         workspace_id=workspace_id,
         document_id=document_id,
