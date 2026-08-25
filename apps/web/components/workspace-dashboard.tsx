@@ -8,6 +8,7 @@ import { logout } from "../services/auth";
 import { createWorkspace, listWorkspaces } from "../services/workspaces";
 import type { Session, Workspace } from "../types/api";
 import { AppShell } from "./app-shell";
+import { DocumentLibrary } from "./document-library";
 import { Button } from "./ui/button";
 import { StatusPill } from "./ui/status-pill";
 
@@ -212,13 +213,7 @@ export function WorkspaceDashboard({
       </section>
 
       {selectedWorkspace !== undefined && (
-        <aside className="next-step" aria-label="Selected workspace">
-          <span className="next-step-mark" aria-hidden="true" />
-          <div>
-            <strong>{selectedWorkspace.name} is selected</strong>
-            <p>The document library is the next Phase 13 checkpoint.</p>
-          </div>
-        </aside>
+        <DocumentLibrary workspace={selectedWorkspace} />
       )}
     </AppShell>
   );

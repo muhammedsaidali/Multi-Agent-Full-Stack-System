@@ -783,6 +783,335 @@ h2 {
   font-size: 0.78rem;
 }
 
+.document-panel {
+  overflow: hidden;
+  margin-top: 26px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: var(--shadow);
+}
+
+.document-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 30px;
+  border-bottom: 1px solid var(--line);
+}
+
+.document-toolbar .eyebrow {
+  margin-top: 0;
+}
+
+.document-toolbar h2 {
+  margin-bottom: 8px;
+}
+
+.document-toolbar p:last-child {
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.source-count {
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  border-radius: 999px;
+  color: var(--forest-strong);
+  background: var(--mint);
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.document-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+}
+
+.document-main {
+  min-width: 0;
+  border-right: 1px solid var(--line);
+}
+
+.upload-card {
+  display: grid;
+  align-items: end;
+  grid-template-columns: minmax(170px, 1fr) minmax(160px, 0.8fr) auto auto;
+  gap: 14px;
+  padding: 20px;
+  border-bottom: 1px solid var(--line);
+  background: #fbfcfa;
+}
+
+.upload-copy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.upload-copy strong {
+  font-size: 0.8rem;
+}
+
+.upload-copy p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.67rem;
+}
+
+.upload-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px dashed #94b6a5;
+  border-radius: 10px;
+  color: var(--forest);
+  background: var(--mint);
+}
+
+.upload-card .field {
+  gap: 5px;
+}
+
+.upload-card .field input {
+  min-height: 40px;
+}
+
+.file-field {
+  position: relative;
+  display: grid;
+  min-height: 40px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--forest);
+  background: white;
+  cursor: pointer;
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+.file-field input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.upload-card progress {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.upload-card .button {
+  min-height: 40px;
+}
+
+.document-list {
+  min-height: 320px;
+  padding: 10px;
+}
+
+.document-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto auto minmax(180px, 1fr) auto;
+  gap: 12px;
+  padding: 14px 12px;
+  border-bottom: 1px solid #edf0ee;
+}
+
+.document-row:last-child {
+  border-bottom: 0;
+}
+
+.source-toggle {
+  display: grid;
+  place-items: center;
+}
+
+.source-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--forest);
+}
+
+.document-type {
+  display: grid;
+  width: 40px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid #d9e1dc;
+  border-radius: 7px 11px 7px 7px;
+  color: var(--forest-strong);
+  background: #f3f7f4;
+  font-size: 0.58rem;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+}
+
+.document-info {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.document-info > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.document-info strong {
+  overflow: hidden;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.document-info small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.document-status {
+  padding: 4px 6px;
+  border-radius: 999px;
+  color: #6d7773;
+  background: var(--paper);
+  font-size: 0.58rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.document-status--ready {
+  color: #28623f;
+  background: #e5f6e9;
+}
+
+.document-status--processing,
+.document-status--pending {
+  color: #77621f;
+  background: #fff6d9;
+}
+
+.document-status--failed {
+  color: #8b3429;
+  background: #fff0ed;
+}
+
+.job-progress {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(70px, 150px) auto;
+  gap: 8px;
+}
+
+.job-progress progress {
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  accent-color: var(--forest);
+}
+
+.job-progress span,
+.job-progress strong {
+  color: var(--muted);
+  font-size: 0.61rem;
+  font-weight: 650;
+}
+
+.job-progress strong {
+  grid-column: 1 / -1;
+  color: #8b3429;
+}
+
+.document-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.document-actions .text-button {
+  padding: 6px;
+  font-size: 0.68rem;
+}
+
+.danger-button {
+  padding: 6px 8px;
+  border: 1px solid #e8bbb4;
+  border-radius: 6px;
+  color: #8b3429;
+  background: #fff0ed;
+  cursor: pointer;
+  font-size: 0.66rem;
+  font-weight: 750;
+}
+
+.document-preview {
+  padding: 26px;
+  background: #fbfcfa;
+}
+
+.document-preview .eyebrow {
+  margin-top: 0;
+}
+
+.document-preview h3 {
+  overflow-wrap: anywhere;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.document-preview > p:last-child {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.document-preview dl {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 0;
+}
+
+.document-preview dl > div {
+  display: grid;
+  gap: 3px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.document-preview dt {
+  color: var(--muted);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.document-preview dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
 @media (max-width: 900px) {
   .workspace-frame {
     grid-template-columns: 1fr;
@@ -817,6 +1146,22 @@ h2 {
   .dashboard-heading {
     align-items: start;
     grid-template-columns: 1fr;
+  }
+
+  .document-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .document-main {
+    border-right: 0;
+  }
+
+  .document-preview {
+    border-top: 1px solid var(--line);
+  }
+
+  .upload-card {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -902,6 +1247,26 @@ h2 {
 
   .workspace-create {
     padding: 24px;
+  }
+
+  .document-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 24px;
+  }
+
+  .upload-card {
+    grid-template-columns: 1fr;
+  }
+
+  .document-row {
+    align-items: start;
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .document-actions {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
   }
 
   .session-detail {

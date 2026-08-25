@@ -16,6 +16,9 @@ vi.mock("../services/workspaces", () => ({
   createWorkspace: createWorkspaceMock,
   listWorkspaces: listWorkspacesMock,
 }));
+vi.mock("./document-library", () => ({
+  DocumentLibrary: () => <section>Document library</section>,
+}));
 
 const session: Session = {
   expires_at: "2030-01-01T00:00:00Z",
