@@ -3,9 +3,16 @@ import type { NextResponse } from "next/server";
 import type { Session, User } from "../../types/api";
 
 export const SESSION_COOKIE = "lattice_session";
+export const SESSION_REFRESH_COOKIE = "lattice_session_refresh";
 export const SESSION_PROFILE_COOKIE = "lattice_session_profile";
 
-export type BackendSession = Session & Readonly<{ access_token: string; token_type: "bearer" }>;
+export type BackendSession = Session &
+  Readonly<{
+    access_token: string;
+    refresh_expires_at: string;
+    refresh_token: string;
+    token_type: "bearer";
+  }>;
 
 function cookieOptions(expires: Date) {
   return {
@@ -25,6 +32,8 @@ export function isBackendSession(value: unknown): value is BackendSession {
   const candidate = value as Partial<BackendSession>;
   return (
     typeof candidate.access_token === "string" &&
+    typeof candidate.refresh_token === "string" &&
+    typeof candidate.refresh_expires_at === "string" &&
     candidate.token_type === "bearer" &&
     typeof candidate.expires_at === "string" &&
     isUser(candidate.user)
@@ -46,21 +55,28 @@ function isUser(value: unknown): value is User {
 }
 
 export function publicSession(session: BackendSession): Session {
-  return { expires_at: session.expires_at, user: session.user };
+  return { expires_at: session.refresh_expires_at, user: session.user };
 }
 
 export function setSessionCookies(response: NextResponse, session: BackendSession): void {
-  const expires = new Date(session.expires_at);
-  response.cookies.set(SESSION_COOKIE, session.access_token, cookieOptions(expires));
+  const accessExpires = new Date(session.expires_at);
+  const refreshExpires = new Date(session.refresh_expires_at);
+  response.cookies.set(SESSION_COOKIE, session.access_token, cookieOptions(accessExpires));
+  response.cookies.set(
+    SESSION_REFRESH_COOKIE,
+    session.refresh_token,
+    cookieOptions(refreshExpires),
+  );
   response.cookies.set(
     SESSION_PROFILE_COOKIE,
     Buffer.from(JSON.stringify(publicSession(session)), "utf8").toString("base64url"),
-    cookieOptions(expires),
+    cookieOptions(refreshExpires),
   );
 }
 
 export function clearSessionCookies(response: NextResponse): void {
   response.cookies.delete(SESSION_COOKIE);
+  response.cookies.delete(SESSION_REFRESH_COOKIE);
   response.cookies.delete(SESSION_PROFILE_COOKIE);
 }
 

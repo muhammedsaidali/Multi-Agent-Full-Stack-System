@@ -15,6 +15,8 @@ describe("login session route", () => {
         Response.json({
           access_token: "private-token",
           expires_at: "2030-01-01T00:00:00Z",
+          refresh_expires_at: "2030-02-01T00:00:00Z",
+          refresh_token: "private-refresh-token",
           token_type: "bearer",
           user: {
             created_at: "2026-01-01T00:00:00Z",
@@ -37,7 +39,7 @@ describe("login session route", () => {
     const cookies = response.headers.get("set-cookie") ?? "";
 
     expect(payload).toEqual({
-      expires_at: "2030-01-01T00:00:00Z",
+      expires_at: "2030-02-01T00:00:00Z",
       user: {
         created_at: "2026-01-01T00:00:00Z",
         display_name: "Ada Lovelace",
@@ -47,7 +49,9 @@ describe("login session route", () => {
       },
     });
     expect(JSON.stringify(payload)).not.toContain("private-token");
+    expect(JSON.stringify(payload)).not.toContain("private-refresh-token");
     expect(cookies).toContain("lattice_session=private-token");
+    expect(cookies).toContain("lattice_session_refresh=private-refresh-token");
     expect(cookies).toContain("HttpOnly");
   });
 });
