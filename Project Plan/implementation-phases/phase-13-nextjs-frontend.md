@@ -24,6 +24,15 @@ Replace Streamlit with an accessible, responsive interface covering the complete
 - TC-13.10 accessibility; TC-13.11 API error recovery.
 - TC-13.12 browser E2E: register through feedback submission.
 
+## Implementation checkpoints
+
+- [x] Establish the Next.js App Router, responsive application shell, typed same-origin API boundary, shared UI primitives, strict frontend validation, unit tests, and Chromium smoke testing.
+- [ ] Implement authentication and workspace dashboard flows.
+- [ ] Implement the document lifecycle and source-selection flows.
+- [ ] Implement streaming chat, agent-stage, citation, stop, retry, feedback, and export flows.
+- [ ] Implement run/retrieval inspection and evaluation views.
+- [ ] Complete responsive, accessibility, failure-recovery, and full browser-journey acceptance.
+
 ## Exit gate
 
 The complete user journey passes automated browser testing on supported desktop and mobile widths.
