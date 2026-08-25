@@ -29,7 +29,7 @@ Replace Streamlit with an accessible, responsive interface covering the complete
 - [x] Establish the Next.js App Router, responsive application shell, typed same-origin API boundary, shared UI primitives, strict frontend validation, unit tests, and Chromium smoke testing.
 - [x] Implement authentication and workspace dashboard flows with HttpOnly FastAPI sessions and a server-side authenticated API proxy.
 - [x] Implement the document lifecycle and source-selection flows, including upload progress, durable ingestion status/failure handling, reindex/cancel/delete actions, metadata preview, and ready-source selection.
-- [x] Implement streaming chat, ordered agent-stage progress, retrieval-backed citation locators, durable stop, retry, feedback, conversation lifecycle, safe web opt-in, and Markdown export flows.
+- [x] Implement streaming chat, ordered agent-stage progress, retrieval-backed page citations and short-lived visual previews, durable stop, retry, feedback, conversation lifecycle, safe web opt-in, and Markdown export flows.
 - [x] Implement latest-run and retrieval inspection views with durable status, ordered steps, candidate/decision/token metrics, selected-evidence ranks, and retryable diagnostic loading.
 - [x] Complete responsive, accessibility, failure-recovery, and full register-to-feedback browser acceptance on desktop and mobile Chromium.
 

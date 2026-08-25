@@ -226,3 +226,11 @@ export type AgentStepList = Readonly<{
   run_id: string;
   total: number;
 }>;
+
+export type VisualPreview = Readonly<{
+  asset_id: string;
+  expires_at: string;
+  media_type: string;
+  url: string;
+  visual_asset_id: string;
+}>;

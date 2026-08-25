@@ -10,6 +10,7 @@ const CONVERSATION_ID = "60000000-0000-0000-0000-000000000001";
 const USER_MESSAGE_ID = "70000000-0000-0000-0000-000000000001";
 const ASSISTANT_MESSAGE_ID = "80000000-0000-0000-0000-000000000001";
 const RUN_ID = "90000000-0000-0000-0000-000000000001";
+const VISUAL_ASSET_ID = "a0000000-0000-0000-0000-000000000001";
 
 test("completes the recoverable register-to-feedback journey", async ({ page }) => {
   const state = await installApiContract(page);
@@ -51,6 +52,11 @@ test("completes the recoverable register-to-feedback journey", async ({ page }) 
   await page.getByRole("button", { name: "Source 1" }).click();
   await expect(page.getByRole("complementary", { name: "Citation preview" })).toContainText(
     "page 4",
+  );
+  await page.getByRole("button", { name: "Source 2" }).click();
+  await expect(page.locator('object[aria-label="Visual citation preview"]')).toHaveAttribute(
+    "data",
+    /data:image\/svg\+xml/u,
   );
   await expect(page.getByRole("heading", { name: "Run inspector" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Selected retrieval evidence" })).toBeVisible();
@@ -181,6 +187,16 @@ async function handleProxy(route: Route, state: JourneyState): Promise<void> {
     await json(route, 200, feedback());
     return;
   }
+  if (path === `documents/visual-assets/${VISUAL_ASSET_ID}/preview` && method === "GET") {
+    await json(route, 200, {
+      asset_id: "a1000000-0000-0000-0000-000000000001",
+      expires_at: "2030-01-01T00:05:00Z",
+      media_type: "image/svg+xml",
+      url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='640' height='360' fill='%23dff3e7'/%3E%3Ctext x='40' y='180' font-size='32'%3EPolicy chart%3C/text%3E%3C/svg%3E",
+      visual_asset_id: VISUAL_ASSET_ID,
+    });
+    return;
+  }
   await json(route, 404, errorEnvelope(`Unhandled test route: ${method} ${path}`));
 }
 
@@ -247,7 +263,8 @@ function runSteps(): object {
 
 function retrieval(): object {
   const hit = { dense_rank: 1, dense_score: 0.91, document_id: DOCUMENT_ID, document_page_id: "b0000000-0000-0000-0000-000000000001", document_version_id: VERSION_ID, evidence_id: "c0000000-0000-0000-0000-000000000001", fused_rank: 1, id: "d0000000-0000-0000-0000-000000000001", modality: "text", parent_id: "e0000000-0000-0000-0000-000000000001", payload_snapshot: { content: "The policy changed in 2026 on page 4.", page_number: 4 }, point_id: "f0000000-0000-0000-0000-000000000001", rerank_rank: 1, rerank_score: 0.94, rrf_score: 0.8, selected: true, selected_rank: 1, sparse_rank: 1, sparse_score: 0.8 };
-  return { items: [{ consumed_tokens: 80, created_at: "2026-01-01T00:00:03Z", decision: "accepted", dense_candidate_count: 10, dense_model_version: "dense-v1", diagnostics: {}, fused_candidate_count: 12, hits: [hit], id: "11000000-0000-0000-0000-000000000001", min_relevance_score: 0.6, modalities: ["text"], requested_by_user_id: USER_ID, reranked_candidate_count: 5, reranker_model_version: "rerank-v1", selected_candidate_count: 1, selected_document_ids: [DOCUMENT_ID], selected_version_ids: [VERSION_ID], sparse_candidate_count: 8, sparse_model_version: "sparse-v1", token_budget: 500 }], run_id: RUN_ID, total: 1 };
+  const visualHit = { dense_rank: 2, dense_score: 0.88, document_id: DOCUMENT_ID, document_page_id: "b0000000-0000-0000-0000-000000000001", document_version_id: VERSION_ID, evidence_id: VISUAL_ASSET_ID, fused_rank: 2, id: "d0000000-0000-0000-0000-000000000002", modality: "image", parent_id: "e0000000-0000-0000-0000-000000000002", payload_snapshot: { content: "A policy-change chart on page 4.", page_number: 4, visual_asset_id: VISUAL_ASSET_ID }, point_id: "f0000000-0000-0000-0000-000000000002", rerank_rank: 2, rerank_score: 0.9, rrf_score: 0.75, selected: true, selected_rank: 2, sparse_rank: null, sparse_score: null };
+  return { items: [{ consumed_tokens: 80, created_at: "2026-01-01T00:00:03Z", decision: "accepted", dense_candidate_count: 10, dense_model_version: "dense-v1", diagnostics: {}, fused_candidate_count: 12, hits: [hit, visualHit], id: "11000000-0000-0000-0000-000000000001", min_relevance_score: 0.6, modalities: ["text", "image"], requested_by_user_id: USER_ID, reranked_candidate_count: 5, reranker_model_version: "rerank-v1", selected_candidate_count: 2, selected_document_ids: [DOCUMENT_ID], selected_version_ids: [VERSION_ID], sparse_candidate_count: 8, sparse_model_version: "sparse-v1", token_budget: 500 }], run_id: RUN_ID, total: 1 };
 }
 
 function feedback(): object {

@@ -1385,6 +1385,18 @@ h2 {
   line-height: 1.55;
 }
 
+.visual-citation-object {
+  display: block;
+  width: 100%;
+  min-height: 260px;
+  max-height: 520px;
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  object-fit: contain;
+}
+
 .citation-preview dl {
   display: grid;
   gap: 6px;

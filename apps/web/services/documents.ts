@@ -3,6 +3,7 @@ import type {
   DocumentList,
   DocumentSubmission,
   IngestionJob,
+  VisualPreview,
 } from "../types/api";
 
 export function listDocuments(workspaceId: string): Promise<DocumentList> {
@@ -39,6 +40,15 @@ export function cancelIngestionJob(
   return apiRequest(
     `ingestion-jobs/${encodeURIComponent(jobId)}/cancel?workspace_id=${encodeURIComponent(workspaceId)}`,
     { method: "POST" },
+  );
+}
+
+export function getVisualPreview(
+  workspaceId: string,
+  visualAssetId: string,
+): Promise<VisualPreview> {
+  return apiRequest(
+    `documents/visual-assets/${encodeURIComponent(visualAssetId)}/preview?workspace_id=${encodeURIComponent(workspaceId)}`,
   );
 }
 

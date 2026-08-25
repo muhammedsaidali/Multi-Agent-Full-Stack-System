@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 
 import { ApiRequestError } from "../lib/api-client";
+import { getVisualPreview } from "../services/documents";
 import {
   createConversation,
   deleteConversation,
@@ -21,6 +22,7 @@ import type {
   Conversation,
   MessageRecord,
   RetrievalHit,
+  VisualPreview,
   Workspace,
 } from "../types/api";
 import { Button } from "./ui/button";
@@ -63,6 +65,7 @@ export function ChatWorkspace({
     Readonly<Record<string, readonly CitationView[]>>
   >({});
   const [selectedCitation, setSelectedCitation] = useState<CitationView | undefined>();
+  const [visualPreview, setVisualPreview] = useState<VisualPreview | undefined>();
   const [feedbackByMessage, setFeedbackByMessage] = useState<Readonly<Record<string, -1 | 1>>>({});
 
   useEffect(() => {
@@ -281,6 +284,19 @@ export function ChatWorkspace({
     }
   }
 
+  async function handleCitationSelect(citation: CitationView): Promise<void> {
+    setSelectedCitation(citation);
+    setVisualPreview(undefined);
+    if (citation.visualAssetId === undefined) {
+      return;
+    }
+    try {
+      setVisualPreview(await getVisualPreview(workspace.id, citation.visualAssetId));
+    } catch (caught) {
+      setError(errorMessage(caught, "The visual citation preview could not be loaded."));
+    }
+  }
+
   function exportConversation(): void {
     const active = conversations.find((conversation) => conversation.id === activeConversationId);
     if (active === undefined) {
@@ -406,7 +422,7 @@ export function ChatWorkspace({
                       <button
                         key={citation.evidenceId}
                         onClick={() => {
-                          setSelectedCitation(citation);
+                          void handleCitationSelect(citation);
                         }}
                         type="button"
                       >
@@ -438,8 +454,19 @@ export function ChatWorkspace({
             <aside className="citation-preview" aria-label="Citation preview">
               <div><strong>{humanize(selectedCitation.modality)} evidence</strong><button onClick={() => {
                 setSelectedCitation(undefined);
+                setVisualPreview(undefined);
               }} type="button">Close</button></div>
               <p>{selectedCitation.excerpt ?? "The retrieval record contains a verified locator without an excerpt."}</p>
+              {visualPreview !== undefined && (
+                <object
+                  aria-label="Visual citation preview"
+                  className="visual-citation-object"
+                  data={visualPreview.url}
+                  type={visualPreview.media_type}
+                >
+                  <p>The visual preview is unavailable in this browser.</p>
+                </object>
+              )}
               <dl>
                 <div><dt>Document</dt><dd>{selectedCitation.documentId}</dd></div>
                 <div><dt>Page</dt><dd>{selectedCitation.pageNumber ?? "Visual source"}</dd></div>
