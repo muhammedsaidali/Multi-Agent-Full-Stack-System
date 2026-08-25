@@ -1,5 +1,6 @@
 """Focused verification for the Phase 12 HTTP contract foundation."""
 
+import logging
 from typing import Annotated
 
 from fastapi import HTTPException
@@ -40,7 +41,10 @@ def _client() -> TestClient:
             raise WorkspaceAccessError
         if kind == "http":
             raise HTTPException(status_code=418, detail={"message": "Controlled HTTP failure"})
-        raise RuntimeError("database_password=must-never-reach-the-client")
+        raise RuntimeError(
+            "database_password=must-never-reach-the-client "
+            "Authorization: Bearer must-never-reach-the-log"
+        )
 
     return TestClient(application, raise_server_exceptions=False)
 
@@ -81,8 +85,9 @@ def test_domain_and_http_errors_share_one_stable_envelope() -> None:
         assert set(response.json()) == {"error"}
 
 
-def test_unhandled_exception_is_redacted() -> None:
-    response = _client().get("/v1/failure/unexpected")
+def test_unhandled_exception_is_redacted(caplog: object) -> None:
+    with caplog.at_level(logging.ERROR, logger="apps.api.errors"):  # type: ignore[attr-defined]
+        response = _client().get("/v1/failure/unexpected")
 
     assert response.status_code == 500
     assert response.json() == {
@@ -94,6 +99,10 @@ def test_unhandled_exception_is_redacted() -> None:
     }
     assert "database_password" not in response.text
     assert "Traceback" not in response.text
+    logs = caplog.text  # type: ignore[attr-defined]
+    assert "must-never-reach-the-client" not in logs
+    assert "must-never-reach-the-log" not in logs
+    assert logs.count("[REDACTED]") == 2
 
 
 def test_application_factory_exposes_accurate_openapi_metadata() -> None:

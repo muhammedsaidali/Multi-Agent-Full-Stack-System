@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from apps.api.contracts import ApiError, ApiErrorCode, ErrorResponse, ValidationIssue
 from packages.domain import DuplicateEntityError, EntityNotFoundError, WorkspaceAccessError
+from packages.observability import safe_exception_summary
 
 LOGGER = logging.getLogger(__name__)
 
@@ -121,11 +122,11 @@ def register_exception_handlers(application: FastAPI) -> None:
 
     @application.exception_handler(Exception)
     async def unexpected_handler(request: Request, error: Exception) -> JSONResponse:
-        LOGGER.exception(
-            "Unhandled API exception for %s %s",
+        LOGGER.error(
+            "Unhandled API exception for %s %s: %s",
             request.method,
             request.url.path,
-            exc_info=error,
+            safe_exception_summary(error),
         )
         return _response(
             status_code=500,
