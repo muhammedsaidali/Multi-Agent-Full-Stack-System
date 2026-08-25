@@ -1,4 +1,4 @@
-const DEFAULT_API_BASE_URL = "/api/v1";
+const DEFAULT_API_BASE_URL = "/api/proxy";
 
 export type ApiErrorCode =
   | "request_validation_error"
@@ -47,6 +47,7 @@ export class ApiRequestError extends Error {
 export type ApiRequestOptions = Omit<RequestInit, "headers"> &
   Readonly<{
     accessToken?: string;
+    baseUrl?: string;
     headers?: HeadersInit;
   }>;
 
@@ -94,8 +95,9 @@ function readErrorEnvelope(value: unknown): ApiErrorEnvelope | undefined {
   };
 }
 
-function resolveApiUrl(path: string): string {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE_URL;
+function resolveApiUrl(path: string, overrideBaseUrl?: string): string {
+  const baseUrl =
+    overrideBaseUrl ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE_URL;
   return `${baseUrl.replace(/\/$/u, "")}/${path.replace(/^\//u, "")}`;
 }
 
@@ -111,19 +113,20 @@ export async function apiRequest<TResponse>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<TResponse> {
-  const headers = new Headers(options.headers);
+  const { accessToken, baseUrl, headers: inputHeaders, ...requestOptions } = options;
+  const headers = new Headers(inputHeaders);
   headers.set("Accept", "application/json");
 
-  if (options.accessToken !== undefined) {
-    headers.set("Authorization", `Bearer ${options.accessToken}`);
+  if (accessToken !== undefined) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
   }
-  if (options.body !== undefined && !(options.body instanceof FormData)) {
+  if (requestOptions.body !== undefined && !(requestOptions.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(resolveApiUrl(path), {
-    ...options,
-    credentials: options.credentials ?? "include",
+  const response = await fetch(resolveApiUrl(path, baseUrl), {
+    ...requestOptions,
+    credentials: requestOptions.credentials ?? "include",
     headers,
   });
 

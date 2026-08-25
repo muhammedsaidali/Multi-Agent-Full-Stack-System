@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const inheritedEnvironment = Object.fromEntries(
+  Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
+);
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -15,6 +19,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run start -- --hostname 127.0.0.1",
+    env: { ...inheritedEnvironment, SESSION_COOKIE_SECURE: "false" },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     url: "http://127.0.0.1:3000",

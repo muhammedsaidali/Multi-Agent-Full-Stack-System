@@ -1,9 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-test("renders the accessible frontend foundation", async ({ page }) => {
+test("renders the accessible authentication entry point", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Trace every answer back to evidence." })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
-  await expect(page.getByText("Foundation ready", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Evidence you can inspect. Answers you can trust." }),
+  ).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Sign in" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
 });

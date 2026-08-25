@@ -25,7 +25,7 @@ describe("apiRequest", () => {
     expect(response).toEqual({ id: "workspace-1" });
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, request] = fetchMock.mock.calls[0] ?? [];
-    expect(url).toBe("/api/v1/workspaces");
+    expect(url).toBe("/api/proxy/workspaces");
     expect(new Headers(request?.headers).get("Authorization")).toBe("Bearer token");
     expect(request?.credentials).toBe("include");
   });

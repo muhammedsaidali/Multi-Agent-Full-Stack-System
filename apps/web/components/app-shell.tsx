@@ -2,7 +2,13 @@ import type { ReactNode } from "react";
 
 const navigation = ["Overview", "Documents", "Conversations", "Run inspector"] as const;
 
-export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
+type AppShellProps = Readonly<{
+  children: ReactNode;
+  identity?: string;
+  onLogout?: () => void;
+}>;
+
+export function AppShell({ children, identity, onLogout }: AppShellProps) {
   return (
     <div className="app-frame">
       <header className="topbar">
@@ -12,7 +18,19 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
           </span>
           <span>Lattice</span>
         </a>
-        <span className="topbar-note">Multimodal research workspace</span>
+        {identity === undefined ? (
+          <span className="topbar-note">Multimodal research workspace</span>
+        ) : (
+          <div className="identity-menu">
+            <span className="identity-avatar" aria-hidden="true">
+              {identity.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="identity-name">{identity}</span>
+            <button className="text-button" onClick={onLogout} type="button">
+              Log out
+            </button>
+          </div>
+        )}
       </header>
 
       <div className="workspace-frame">
@@ -29,7 +47,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               ))}
             </ul>
           </nav>
-          <p className="sidebar-caption">Phase 13 · Frontend foundation</p>
+          <p className="sidebar-caption">Phase 13 · Product interface</p>
         </aside>
         <main className="content" id="main-content">
           {children}
