@@ -18,15 +18,29 @@ from apps.api.dependencies import (
     get_upload_max_bytes,
 )
 from apps.api.main import create_application
-from packages.domain import Base
+from packages.domain import (
+    Asset,
+    AssetKind,
+    Base,
+    VisualAsset,
+    VisualAssetType,
+    VisualProcessingStatus,
+)
 from packages.ingestion import InMemoryJobQueue
-from packages.storage import InMemoryObjectStorage, create_session_factory, session_scope
+from packages.storage import (
+    InMemoryObjectStorage,
+    SessionFactory,
+    create_session_factory,
+    session_scope,
+)
 
 
 @dataclass(frozen=True, slots=True)
 class ApiHarness:
     client: TestClient
     queue: InMemoryJobQueue
+    session_factory: SessionFactory
+    storage: InMemoryObjectStorage
 
 
 @pytest.fixture
@@ -62,7 +76,12 @@ def api() -> Iterator[ApiHarness]:
         }
     )
     with TestClient(application, raise_server_exceptions=False) as client:
-        yield ApiHarness(client=client, queue=queue)
+        yield ApiHarness(
+            client=client,
+            queue=queue,
+            session_factory=factory,
+            storage=storage,
+        )
     engine.dispose()
 
 
@@ -179,9 +198,67 @@ def test_openapi_documents_multipart_upload_and_lifecycle_routes(api: ApiHarness
         "/v1/documents",
         "/v1/documents/{document_id}",
         "/v1/documents/{document_id}/reindex",
+        "/v1/documents/visual-assets/{visual_asset_id}/preview",
     }
     upload = schema["paths"]["/v1/documents/upload"]["post"]
     assert "multipart/form-data" in upload["requestBody"]["content"]
     assert upload["responses"]["202"]["content"]["application/json"]["schema"] == {
         "$ref": "#/components/schemas/DocumentSubmissionResponse"
     }
+
+
+def test_visual_preview_is_short_lived_and_workspace_scoped(api: ApiHarness) -> None:
+    token, workspace_id = _identity_and_workspace(api.client, "visual-owner@example.com")
+    outsider_token, _ = _identity_and_workspace(api.client, "visual-outsider@example.com")
+    upload = api.client.post(
+        "/v1/documents/upload",
+        data={"workspace_id": workspace_id, "title": "Visual report"},
+        files={"file": ("report.pdf", b"%PDF-1.7\ncontent\n%%EOF", "application/pdf")},
+        headers=_headers(token),
+    ).json()
+    preview_bytes = b"\x89PNG\r\n\x1a\npreview"
+    preview_key = f"workspaces/{workspace_id}/previews/figure.png"
+    api.storage.upload(key=preview_key, data=preview_bytes, content_type="image/png")
+    with session_scope(api.session_factory) as session:
+        asset = Asset(
+            workspace_id=UUID(workspace_id),
+            document_version_id=UUID(upload["document_version_id"]),
+            kind=AssetKind.FIGURE,
+            object_key=preview_key,
+            media_type="image/png",
+            sha256="a" * 64,
+            size_bytes=len(preview_bytes),
+        )
+        session.add(asset)
+        session.flush()
+        visual = VisualAsset(
+            workspace_id=UUID(workspace_id),
+            document_version_id=UUID(upload["document_version_id"]),
+            original_asset_id=asset.id,
+            visual_type=VisualAssetType.DIAGRAM,
+            status=VisualProcessingStatus.READY,
+            sha256=asset.sha256,
+            media_type=asset.media_type,
+            processor_version="visual-v1",
+        )
+        session.add(visual)
+        session.flush()
+        visual_id = visual.id
+
+    preview = api.client.get(
+        f"/v1/documents/visual-assets/{visual_id}/preview",
+        params={"workspace_id": workspace_id},
+        headers=_headers(token),
+    )
+    assert preview.status_code == 200
+    payload = preview.json()
+    assert payload["visual_asset_id"] == str(visual_id)
+    assert payload["media_type"] == "image/png"
+    assert api.storage.resolve_signed_url(payload["url"]) == preview_bytes
+
+    forbidden = api.client.get(
+        f"/v1/documents/visual-assets/{visual_id}/preview",
+        params={"workspace_id": workspace_id},
+        headers=_headers(outsider_token),
+    )
+    assert forbidden.status_code == 403

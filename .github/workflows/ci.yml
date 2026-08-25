@@ -166,3 +166,7 @@ jobs:
         run: npm ci
       - name: Validate frontend
         run: python3 scripts/tasks.py validate-frontend
+      - name: Install pinned Chromium runtime
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser acceptance
+        run: npm run test:e2e

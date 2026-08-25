@@ -1,11 +1,12 @@
 """Authenticated document upload, lookup, deletion, and reindex endpoints."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from apps.api.dependencies import (
@@ -17,10 +18,14 @@ from apps.api.dependencies import (
     get_upload_max_bytes,
 )
 from packages.documents import DocumentLifecycleService, DocumentUploadFailedError
-from packages.domain import Document, DocumentStatus, EntityNotFoundError, UploadStatus, User
+from packages.domain import Asset, Document, DocumentStatus, EntityNotFoundError, UploadStatus, User
 from packages.ingestion import JobQueue
 from packages.storage import ObjectStorage, UploadValidationError
-from packages.storage.repositories import DocumentRepository, WorkspaceRepository
+from packages.storage.repositories import (
+    DocumentRepository,
+    VisualAssetRepository,
+    WorkspaceRepository,
+)
 
 DocumentTitle = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
@@ -67,6 +72,18 @@ class DocumentSubmissionResponse(BaseModel):
     document_created: bool
     job_created: bool
     enqueued: bool
+
+
+class VisualPreviewResponse(BaseModel):
+    """Short-lived retained-image access without exposing object-storage keys."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    visual_asset_id: UUID
+    asset_id: UUID
+    media_type: str
+    url: str
+    expires_at: datetime
 
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -227,4 +244,48 @@ def reindex_document(
     )
 
 
-__all__ = ["DocumentListResponse", "DocumentResponse", "DocumentSubmissionResponse", "router"]
+@router.get(
+    "/visual-assets/{visual_asset_id}/preview",
+    response_model=VisualPreviewResponse,
+)
+def get_visual_preview(
+    visual_asset_id: UUID,
+    workspace_id: UUID,
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_database_session)],
+    storage: Annotated[ObjectStorage, Depends(get_object_storage)],
+) -> VisualPreviewResponse:
+    """Return a five-minute URL for one workspace-owned retained visual."""
+
+    WorkspaceRepository(session).get_for_user(workspace_id=workspace_id, user_id=user.id)
+    visual = VisualAssetRepository(session).get(
+        workspace_id=workspace_id,
+        visual_asset_id=visual_asset_id,
+    )
+    asset_id = visual.thumbnail_asset_id or visual.original_asset_id
+    asset = session.scalar(
+        select(Asset).where(
+            Asset.workspace_id == workspace_id,
+            Asset.document_version_id == visual.document_version_id,
+            Asset.id == asset_id,
+        )
+    )
+    if asset is None:
+        raise EntityNotFoundError("visual preview asset")
+    signed = storage.create_signed_url(asset.object_key, expires_in=timedelta(minutes=5))
+    return VisualPreviewResponse(
+        visual_asset_id=visual.id,
+        asset_id=asset.id,
+        media_type=asset.media_type,
+        url=signed.url,
+        expires_at=signed.expires_at,
+    )
+
+
+__all__ = [
+    "DocumentListResponse",
+    "DocumentResponse",
+    "DocumentSubmissionResponse",
+    "VisualPreviewResponse",
+    "router",
+]

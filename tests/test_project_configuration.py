@@ -53,7 +53,10 @@ class ProjectConfigurationTests(unittest.TestCase):
 
     def test_frontend_scripts_are_registered(self) -> None:
         package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        self.assertIn("build:frontend", package["scripts"])
         self.assertIn("lint:frontend", package["scripts"])
+        self.assertIn("test:e2e", package["scripts"])
+        self.assertIn("test:frontend", package["scripts"])
         self.assertIn("typecheck:frontend", package["scripts"])
 
     def test_environment_template_contains_no_secret_values(self) -> None:

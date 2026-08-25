@@ -24,6 +24,8 @@ PYTHON_VALIDATION: tuple[Command, ...] = (
 FRONTEND_VALIDATION: tuple[Command, ...] = (
     (NPM, "run", "lint:frontend"),
     (NPM, "run", "typecheck:frontend"),
+    (NPM, "run", "test:frontend"),
+    (NPM, "run", "build:frontend"),
 )
 
 TASKS: dict[str, tuple[Command, ...]] = {

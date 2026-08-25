@@ -8,14 +8,35 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev": "next dev apps/web",
+    "build:frontend": "next build apps/web",
+    "start": "next start apps/web",
     "lint:frontend": "eslint apps/web --max-warnings=0",
-    "typecheck:frontend": "tsc --project tsconfig.json --noEmit"
+    "typecheck:frontend": "next typegen apps/web && tsc --project apps/web/tsconfig.json --noEmit",
+    "test:frontend": "vitest run --config apps/web/vitest.config.ts",
+    "test:e2e": "npm run build:frontend && playwright test --config apps/web/playwright.config.ts"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "eslint": "^10.8.1",
+    "@eslint/js": "9.39.1",
+    "@playwright/test": "1.62.1",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.2",
+    "@testing-library/user-event": "14.6.6",
+    "@types/node": "26.2.0",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.1.0",
+    "eslint": "9.39.1",
+    "eslint-config-next": "16.3.2",
     "globals": "^17.11.0",
+    "jsdom": "30.0.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.67.0"
+    "typescript-eslint": "^8.67.0",
+    "vitest": "4.1.11"
+  },
+  "dependencies": {
+    "next": "16.3.2",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
   }
 }
