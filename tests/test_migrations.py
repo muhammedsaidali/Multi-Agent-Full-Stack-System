@@ -237,6 +237,18 @@ def test_phase14_refresh_credentials_are_reversible() -> None:
     assert "DROP COLUMN refresh_token_hash" in downgrade_sql
 
 
+def test_phase14_audit_events_are_reversible() -> None:
+    """Phase 14 adds and cleanly removes the privileged-action audit ledger."""
+
+    upgrade_sql = run_alembic("upgrade", "0012_session_refresh:0013_audit_events", "--sql")
+    assert "CREATE TABLE audit_events" in upgrade_sql
+    assert "ck_audit_events_outcome_allowed" in upgrade_sql
+    assert "ix_audit_events_workspace_created_at" in upgrade_sql
+
+    downgrade_sql = run_alembic("downgrade", "0013_audit_events:0012_session_refresh", "--sql")
+    assert "DROP TABLE audit_events" in downgrade_sql
+
+
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:
     """Historical migrations must not import mutable application metadata."""
 

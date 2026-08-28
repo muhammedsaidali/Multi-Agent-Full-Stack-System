@@ -171,6 +171,35 @@ class WorkspaceMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
 
+class AuditEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One append-only security-relevant action without request secrets or payloads."""
+
+    __tablename__ = "audit_events"
+    __table_args__ = (
+        CheckConstraint("char_length(trim(action)) > 0", name="action_not_blank"),
+        CheckConstraint("char_length(trim(resource_type)) > 0", name="resource_type_not_blank"),
+        CheckConstraint("outcome IN ('success', 'denied', 'failure')", name="outcome_allowed"),
+        Index("ix_audit_events_workspace_created_at", "workspace_id", "created_at"),
+        Index("ix_audit_events_actor_created_at", "actor_user_id", "created_at"),
+        Index("ix_audit_events_action_created_at", "action", "created_at"),
+    )
+
+    workspace_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("workspaces.id", ondelete="RESTRICT"),
+    )
+    actor_user_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+    )
+    action: Mapped[str] = mapped_column(String(100), nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    resource_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)
+    request_id: Mapped[str | None] = mapped_column(String(100))
+    details: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
+
+
 class Document(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
     """A logical document owned by exactly one workspace."""
 
