@@ -5,9 +5,9 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    fileParallelism: false,
     include: ["apps/web/**/*.test.{ts,tsx}"],
-    maxWorkers: 1,
-    pool: "threads",
+    pool: "forks",
     setupFiles: ["./apps/web/test/setup.ts"],
   },
 });
