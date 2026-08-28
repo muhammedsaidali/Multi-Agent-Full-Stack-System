@@ -19,6 +19,7 @@ from packages.auth import (
     InvalidCredentialsError,
     InvalidSessionError,
 )
+from packages.storage.repositories import AuditEventRepository
 
 DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
@@ -100,6 +101,13 @@ def register(
         display_name=request.display_name,
         password=request.password.get_secret_value(),
     )
+    AuditEventRepository(session).record(
+        actor_user_id=result.user.id,
+        action="auth.register",
+        resource_type="user",
+        resource_id=result.user.id,
+        outcome="success",
+    )
     return _token_response(result)
 
 
@@ -121,6 +129,12 @@ def login(
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         ) from error
+    AuditEventRepository(session).record(
+        actor_user_id=result.user.id,
+        action="auth.login",
+        resource_type="session",
+        outcome="success",
+    )
     return _token_response(result)
 
 
@@ -139,6 +153,12 @@ def refresh(
             detail="Invalid or expired authentication session",
             headers={"WWW-Authenticate": "Bearer"},
         ) from error
+    AuditEventRepository(session).record(
+        actor_user_id=result.user.id,
+        action="auth.refresh",
+        resource_type="session",
+        outcome="success",
+    )
     return _token_response(result)
 
 
@@ -150,6 +170,12 @@ def logout(
     """Revoke the current bearer token so it cannot be reused."""
 
     AuthenticationService(session).logout(principal.access_token)
+    AuditEventRepository(session).record(
+        actor_user_id=principal.user.id,
+        action="auth.logout",
+        resource_type="session",
+        outcome="success",
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

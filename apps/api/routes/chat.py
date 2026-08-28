@@ -32,6 +32,7 @@ from packages.domain import AgentRunStatus, Feedback, MessageRole, User, Workspa
 from packages.storage import SessionFactory, session_scope
 from packages.storage.repositories import (
     AgentRunRepository,
+    AuditEventRepository,
     ConversationRepository,
     DocumentRepository,
     FeedbackRepository,
@@ -210,6 +211,15 @@ def stop_chat(
         source_message_id=message_id,
     )
     stop_registry.request_stop(message_id)
+    AuditEventRepository(session).record(
+        workspace_id=payload.workspace_id,
+        actor_user_id=user.id,
+        action="chat.stop",
+        resource_type="agent_run",
+        resource_id=run.id,
+        outcome="success",
+        details={"source_message_id": message_id},
+    )
     return StopChatResponse(
         run_id=run.id,
         source_message_id=message_id,

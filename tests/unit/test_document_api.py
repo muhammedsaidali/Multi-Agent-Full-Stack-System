@@ -34,7 +34,7 @@ from packages.storage import (
     create_session_factory,
     session_scope,
 )
-from packages.storage.repositories import UserRepository, WorkspaceRepository
+from packages.storage.repositories import AuditEventRepository, UserRepository, WorkspaceRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +123,13 @@ def test_upload_returns_durable_document_version_and_job_ids(api: ApiHarness) ->
     assert submission["document_created"] is True
     assert submission["job_created"] is True
     assert submission["enqueued"] is True
+
+    with session_scope(api.session_factory) as session:
+        events = AuditEventRepository(session).list_for_workspace(UUID(workspace_id))
+        assert {event.action for event in events} == {"document.upload", "workspace.create"}
+        upload_event = next(event for event in events if event.action == "document.upload")
+        assert upload_event.resource_id == UUID(submission["document_id"])
+        assert "paper.pdf" not in str(upload_event.details)
     assert api.queue.enqueued == [UUID(submission["job_id"])]
 
     listed = api.client.get(

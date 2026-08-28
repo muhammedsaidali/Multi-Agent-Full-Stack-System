@@ -11,7 +11,11 @@ from sqlalchemy.orm import Session
 from apps.api.dependencies import get_current_user, get_database_session, get_job_queue
 from packages.domain import IngestionJob, IngestionJobStatus, IngestionStage, User, WorkspaceRole
 from packages.ingestion import JobQueue, QueueError
-from packages.storage.repositories import IngestionJobRepository, WorkspaceRepository
+from packages.storage.repositories import (
+    AuditEventRepository,
+    IngestionJobRepository,
+    WorkspaceRepository,
+)
 
 
 class IngestionJobResponse(BaseModel):
@@ -89,6 +93,15 @@ def cancel_ingestion_job(
     job = repository.get(workspace_id=workspace_id, job_id=job_id)
     assert job is not None
     cancelled = repository.cancel(job)
+    AuditEventRepository(session).record(
+        workspace_id=workspace_id,
+        actor_user_id=user.id,
+        action="ingestion.cancel",
+        resource_type="ingestion_job",
+        resource_id=job.id,
+        outcome="success",
+        details={"state_changed": cancelled},
+    )
     session.commit()
     queue_signalled = False
     if cancelled:
