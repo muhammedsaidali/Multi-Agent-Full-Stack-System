@@ -17,4 +17,10 @@ COPY packages ./packages
 
 RUN python -m pip install --no-cache-dir .
 
+RUN groupadd --system application \
+    && useradd --system --gid application --home-dir /app --no-create-home application \
+    && chown --recursive application:application /app
+
+USER application
+
 CMD ["celery", "-A", "apps.worker.main:celery_app", "worker", "--loglevel=INFO", "--concurrency=1"]
