@@ -1,6 +1,6 @@
 # Phase 15 - Evaluation, Observability, and Performance
 
-Status: `In progress`
+Status: `Ready for review`
 Branch: `phase-15/evaluation-observability`  
 Depends on: Phase 14 complete
 
