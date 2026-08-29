@@ -1,6 +1,6 @@
 # Phase 14 - Security Hardening
 
-Status: `Review`
+Status: `Complete`
 Branch: `phase-14/security`  
 Depends on: Phase 13 complete
 

@@ -2,7 +2,7 @@
 
 Date: 2026-08-28
 
-Status: `Review`
+Status: `Complete`
 
 Branch: `phase-14/security`
 
@@ -98,4 +98,4 @@ Local validation at acceptance commit `155878e`:
 
 ## Review outcome
 
-Phase 14 satisfies all local and hosted authorization, tenant-isolation, token, role, upload, traversal, SSRF, prompt-injection, rate-limit, redaction, header, CORS, audit, dependency, live-service, and strict critical-container gates. All five hosted checks passed at acceptance commit `055fbd8`; pull request #16 is ready for review and merge.
+Phase 14 satisfies all local and hosted authorization, tenant-isolation, token, role, upload, traversal, SSRF, prompt-injection, rate-limit, redaction, header, CORS, audit, dependency, live-service, and strict critical-container gates. All five hosted checks passed, and pull request #16 was merged into `main` as `0d908e5`. Phase 14 is complete.

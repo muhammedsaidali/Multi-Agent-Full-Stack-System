@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Protocol, cast
 
 from langchain_core.runnables import RunnableConfig
@@ -15,6 +15,7 @@ from packages.agent_graph.dependencies import AgentGraphDependencies
 from packages.agent_graph.nodes import AgentGraphNodes
 from packages.agent_graph.state import AgentGraphState
 from packages.config import AgentGraphSettings
+from packages.observability import Tracer
 
 
 class StateSnapshot(Protocol):
@@ -48,6 +49,7 @@ class BoundedAgentGraph:
         interrupt_after: Sequence[str] = (),
     ) -> None:
         self._settings = settings
+        self._tracer = dependencies.tracer
         self._compiled = _compile_graph(
             dependencies,
             settings=settings,
@@ -69,14 +71,22 @@ class BoundedAgentGraph:
             "research_results": (),
             "trajectory": (),
         }
-        output = self._compiled.invoke(state, self._config(request))
-        return output.get("result")
+        attributes = self._request_attributes(request)
+        with self._tracer.span("agent_graph.query", attributes=attributes):
+            output = self._compiled.invoke(state, self._config(request))
+            result = output.get("result")
+            _update_result_attributes(attributes, result)
+            return result
 
     def resume(self, request: AgentGraphRequest) -> AgentGraphResult | None:
         """Resume the latest saved checkpoint for the same tenant-owned run."""
 
-        output = self._compiled.invoke(None, self._config(request))
-        return output.get("result")
+        attributes = self._request_attributes(request)
+        with self._tracer.span("agent_graph.resume", attributes=attributes):
+            output = self._compiled.invoke(None, self._config(request))
+            result = output.get("result")
+            _update_result_attributes(attributes, result)
+            return result
 
     def saved_state(self, request: AgentGraphRequest) -> AgentGraphState:
         """Return the latest checkpointed values for diagnostics and tests."""
@@ -95,6 +105,15 @@ class BoundedAgentGraph:
             "max_concurrency": 3,
         }
 
+    def _request_attributes(self, request: AgentGraphRequest) -> dict[str, object]:
+        return {
+            "agent_graph_version": self._settings.agent_graph_version,
+            "query_characters": len(request.query),
+            "requested_document_count": len(request.authorization.requested_document_ids),
+            "authorized_document_count": len(request.authorization.authorized_document_ids),
+            "web_research_enabled": request.authorization.web_research_enabled,
+        }
+
 
 def _compile_graph(
     dependencies: AgentGraphDependencies,
@@ -105,23 +124,35 @@ def _compile_graph(
 ) -> CompiledAgentGraph:
     nodes = AgentGraphNodes(dependencies, settings)
     graph = StateGraph(AgentGraphState)
-    graph.add_node("authenticate_and_authorize", nodes.authenticate_and_authorize)
-    graph.add_node("input_guard", nodes.input_guard)
-    graph.add_node("load_conversation", nodes.load_conversation)
-    graph.add_node("supervisor_plan", nodes.supervisor_plan)
-    graph.add_node("resolve_permitted_sources", nodes.resolve_permitted_sources)
-    graph.add_node("document_research", nodes.document_research)
-    graph.add_node("multimodal_research", nodes.multimodal_research)
-    graph.add_node("web_research", nodes.web_research)
-    graph.add_node("merge_evidence", nodes.merge_evidence)
-    graph.add_node("grade_evidence", nodes.grade_evidence)
-    graph.add_node("rewrite_query", nodes.rewrite_query)
-    graph.add_node("synthesis", nodes.synthesize)
-    graph.add_node("verification", nodes.verify)
-    graph.add_node("prepare_revision", nodes.prepare_revision)
-    graph.add_node("citation_validation", nodes.validate_citations)
-    graph.add_node("insufficient_evidence", nodes.insufficient_evidence)
-    graph.add_node("persist_result", nodes.persist_result)
+    node_functions: dict[str, Callable[[AgentGraphState], AgentGraphState]] = {
+        "authenticate_and_authorize": nodes.authenticate_and_authorize,
+        "input_guard": nodes.input_guard,
+        "load_conversation": nodes.load_conversation,
+        "supervisor_plan": nodes.supervisor_plan,
+        "resolve_permitted_sources": nodes.resolve_permitted_sources,
+        "document_research": nodes.document_research,
+        "multimodal_research": nodes.multimodal_research,
+        "web_research": nodes.web_research,
+        "merge_evidence": nodes.merge_evidence,
+        "grade_evidence": nodes.grade_evidence,
+        "rewrite_query": nodes.rewrite_query,
+        "synthesis": nodes.synthesize,
+        "verification": nodes.verify,
+        "prepare_revision": nodes.prepare_revision,
+        "citation_validation": nodes.validate_citations,
+        "insufficient_evidence": nodes.insufficient_evidence,
+        "persist_result": nodes.persist_result,
+    }
+    for name, node in node_functions.items():
+        graph.add_node(
+            name,
+            _traced_node(
+                name,
+                node,
+                tracer=dependencies.tracer,
+                graph_version=settings.agent_graph_version,
+            ),
+        )
 
     graph.add_edge(START, "authenticate_and_authorize")
     graph.add_edge("authenticate_and_authorize", "input_guard")
@@ -169,4 +200,51 @@ def _compile_graph(
             interrupt_after=list(interrupt_after),
             name=settings.agent_graph_version,
         ),
+    )
+
+
+def _traced_node(
+    name: str,
+    node: Callable[[AgentGraphState], AgentGraphState],
+    *,
+    tracer: Tracer,
+    graph_version: str,
+) -> Callable[[AgentGraphState], AgentGraphState]:
+    def traced(state: AgentGraphState) -> AgentGraphState:
+        attributes: dict[str, object] = {
+            "agent_graph_version": graph_version,
+            "cycle": state.get("cycle", 0),
+            "retrieval_attempts": state.get("retrieval_attempts", 0),
+            "synthesis_revisions": state.get("synthesis_revisions", 0),
+        }
+        with tracer.span(f"agent_graph.{name}", attributes=attributes):
+            update = node(state)
+            attributes.update(
+                {
+                    "evidence_count": len(update.get("evidence", ())),
+                    "research_result_count": len(update.get("research_results", ())),
+                    "trajectory_event_count": len(update.get("trajectory", ())),
+                    "has_result": "result" in update,
+                }
+            )
+            return update
+
+    return traced
+
+
+def _update_result_attributes(
+    attributes: dict[str, object], result: AgentGraphResult | None
+) -> None:
+    if result is None:
+        attributes["outcome"] = "paused"
+        return
+    attributes.update(
+        {
+            "outcome": result.outcome.value,
+            "retrieval_attempts": result.retrieval_attempts,
+            "synthesis_revisions": result.synthesis_revisions,
+            "tool_calls": result.tool_calls,
+            "evidence_count": len(result.evidence),
+            "failure_count": len(result.failures),
+        }
     )

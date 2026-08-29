@@ -6,6 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
+from evaluations.experiment import evaluate_experiment, write_experiment_report
 from evaluations.generation import evaluate_generation_files
 from evaluations.retrieval import evaluate_retrieval_files
 
@@ -34,6 +35,15 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=ROOT / "evaluations" / "datasets" / "phase09_generation.jsonl",
     )
+    experiment = subparsers.add_parser(
+        "experiment", help="run a versioned Phase 15 composite regression gate"
+    )
+    experiment.add_argument(
+        "--manifest",
+        type=Path,
+        default=ROOT / "evaluations" / "manifests" / "phase15_reference.json",
+    )
+    experiment.add_argument("--output", type=Path)
     generation.add_argument(
         "--run",
         type=Path,
@@ -54,6 +64,11 @@ def main(arguments: list[str] | None = None) -> int:
         generation_report = evaluate_generation_files(parsed.dataset, parsed.run)
         report_data = generation_report.to_dict()
         passed = generation_report.passed
+    elif parsed.evaluation == "experiment":
+        report_data = evaluate_experiment(parsed.manifest, root=ROOT)
+        passed = bool(report_data["passed"])
+        if parsed.output is not None:
+            write_experiment_report(report_data, parsed.output)
     else:
         raise AssertionError("argparse returned an unknown evaluation")
     print(json.dumps(report_data, indent=2, sort_keys=True))

@@ -41,8 +41,8 @@ Do not begin the next phase before the current phase is approved and merged.
 | 11 | [Multi-agent graph](phase-11-multi-agent-graph.md) | Bounded, resumable LangGraph orchestration | Complete |
 | 12 | [FastAPI backend](phase-12-fastapi-backend.md) | Stable, versioned API contracts | Complete |
 | 13 | [Next.js frontend](phase-13-nextjs-frontend.md) | Complete browser user journey | Complete |
-| 14 | [Security hardening](phase-14-security-hardening.md) | Authorization, upload, URL, and prompt defenses | In progress |
-| 15 | [Evaluation and observability](phase-15-evaluation-observability.md) | Measurable quality, traces, and performance | Not started |
+| 14 | [Security hardening](phase-14-security-hardening.md) | Authorization, upload, URL, and prompt defenses | Complete |
+| 15 | [Evaluation and observability](phase-15-evaluation-observability.md) | Measurable quality, traces, and performance | Ready for review |
 | 16 | [Deployment](phase-16-deployment.md) | Reproducible, recoverable deployment | Not started |
 
 ## Critical dependency chain

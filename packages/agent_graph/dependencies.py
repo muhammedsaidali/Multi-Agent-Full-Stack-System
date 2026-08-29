@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from packages.agent_graph.agents import (
     ConversationLoader,
@@ -14,6 +14,7 @@ from packages.agent_graph.agents import (
     VerificationAgent,
     WebResearchAgent,
 )
+from packages.observability import Tracer
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,3 +30,4 @@ class AgentGraphDependencies:
     query_rewriter: QueryRewriter
     conversation_loader: ConversationLoader
     persister: ResultPersister | None = None
+    tracer: Tracer = field(default_factory=Tracer)

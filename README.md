@@ -13,7 +13,7 @@ This repository is being rebuilt phase by phase from the frozen Agentic Multimod
 - `legacy/`: the frozen Phase 00 Streamlit prototype.
 - `baseline/`: fixtures, labelled questions, and measured prototype results.
 
-Phase 01 established the repository structure and quality controls. Phase 02 adds typed configuration and a provider-neutral model gateway; product behavior remains in `legacy/` until later phases replace it.
+Phases 01 through 14 established the complete secure application stack. Phase 15 adds reproducible evaluation, redacted tracing, model/retrieval diagnostics, and performance regression gates; the frozen prototype remains in `legacy/` only for historical baseline comparison.
 
 ## Python setup
 

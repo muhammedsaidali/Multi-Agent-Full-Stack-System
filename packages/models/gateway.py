@@ -1,11 +1,13 @@
 """Provider-neutral contract and injectable model gateway."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
 
 from packages.models.errors import ModelConnectionError, ModelUnavailableError
+from packages.observability import Tracer
 
 StructuredResultT = TypeVar("StructuredResultT", bound=BaseModel)
 
@@ -96,8 +98,22 @@ class ModelProvider(Protocol):
 class ModelGateway:
     """Single application entry point for all model interactions."""
 
-    def __init__(self, provider: ModelProvider) -> None:
+    def __init__(
+        self,
+        provider: ModelProvider,
+        *,
+        tracer: Tracer | None = None,
+        model_versions: Mapping[str, str] | None = None,
+    ) -> None:
         self._provider = provider
+        self._tracer = tracer or Tracer()
+        self._model_versions = dict(model_versions or {})
+
+    @property
+    def tracer(self) -> Tracer:
+        """Return the shared tracer used for downstream query work."""
+
+        return self._tracer
 
     @property
     def provider_name(self) -> str:
@@ -124,7 +140,11 @@ class ModelGateway:
     def generate_text(self, prompt: str, *, system_prompt: str | None = None) -> str:
         """Generate text through the injected provider."""
 
-        return self._provider.generate_text(prompt, system_prompt=system_prompt)
+        attributes = self._request_attributes("text", prompt, system_prompt)
+        with self._tracer.span("model.generate_text", attributes=attributes):
+            result = self._provider.generate_text(prompt, system_prompt=system_prompt)
+            attributes["output_tokens_estimated"] = _estimate_tokens(result)
+            return result
 
     def generate_structured(
         self,
@@ -135,16 +155,25 @@ class ModelGateway:
     ) -> StructuredResultT:
         """Generate structured output through the injected provider."""
 
-        return self._provider.generate_structured(
-            prompt,
-            schema,
-            system_prompt=system_prompt,
-        )
+        attributes = self._request_attributes("text", prompt, system_prompt)
+        attributes["schema"] = schema.__name__
+        with self._tracer.span("model.generate_structured", attributes=attributes):
+            result = self._provider.generate_structured(
+                prompt,
+                schema,
+                system_prompt=system_prompt,
+            )
+            attributes["output_tokens_estimated"] = _estimate_tokens(result.model_dump_json())
+            return result
 
     def generate_embedding(self, text: str) -> list[float]:
         """Generate an embedding through the injected provider."""
 
-        return self._provider.generate_embedding(text)
+        attributes = self._request_attributes("embedding", text, None)
+        with self._tracer.span("model.generate_embedding", attributes=attributes):
+            result = self._provider.generate_embedding(text)
+            attributes["vector_dimensions"] = len(result)
+            return result
 
     def analyze_image(
         self,
@@ -155,7 +184,12 @@ class ModelGateway:
     ) -> str:
         """Analyze an image through the injected provider."""
 
-        return self._provider.analyze_image(prompt, image, media_type=media_type)
+        attributes = self._request_attributes("vision", prompt, None)
+        attributes.update({"image_bytes": len(image), "media_type": media_type})
+        with self._tracer.span("model.analyze_image", attributes=attributes):
+            result = self._provider.analyze_image(prompt, image, media_type=media_type)
+            attributes["output_tokens_estimated"] = _estimate_tokens(result)
+            return result
 
     def analyze_image_structured(
         self,
@@ -167,9 +201,40 @@ class ModelGateway:
     ) -> StructuredResultT:
         """Analyze an image through a schema-constrained provider request."""
 
-        return self._provider.analyze_image_structured(
-            prompt,
-            image,
-            schema,
-            media_type=media_type,
+        attributes = self._request_attributes("vision", prompt, None)
+        attributes.update(
+            {
+                "image_bytes": len(image),
+                "media_type": media_type,
+                "schema": schema.__name__,
+            }
         )
+        with self._tracer.span("model.analyze_image_structured", attributes=attributes):
+            result = self._provider.analyze_image_structured(
+                prompt,
+                image,
+                schema,
+                media_type=media_type,
+            )
+            attributes["output_tokens_estimated"] = _estimate_tokens(result.model_dump_json())
+            return result
+
+    def _request_attributes(
+        self,
+        operation: str,
+        prompt: str,
+        system_prompt: str | None,
+    ) -> dict[str, object]:
+        return {
+            "provider": self.provider_name,
+            "model_version": self._model_versions.get(operation, "unconfigured"),
+            "input_tokens_estimated": _estimate_tokens(prompt)
+            + _estimate_tokens(system_prompt or ""),
+            "has_system_prompt": system_prompt is not None,
+        }
+
+
+def _estimate_tokens(text: str) -> int:
+    """Return a deterministic provider-neutral usage estimate without retaining text."""
+
+    return (len(text) + 3) // 4 if text else 0

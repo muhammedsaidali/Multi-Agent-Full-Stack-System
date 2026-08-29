@@ -1,0 +1,86 @@
+{
+  "experiment_id": "phase15-reference-v1",
+  "failures": [],
+  "fingerprint": "de2398fb9dc827a5d3160e65a61572197f04217ecf301f2d96a94a2fbf99ed31",
+  "generation": {
+    "failures": [],
+    "metrics": {
+      "citation_completeness": 1.0,
+      "citation_correctness": 1.0,
+      "correct_refusal_rate": 1.0,
+      "decision_accuracy": 1.0,
+      "query_count": 10,
+      "unsupported_claim_rate": 0.0
+    },
+    "passed": true
+  },
+  "input_sha256": {
+    "generation_dataset": "1954b621964f1d78a3299ba8bb015198549c608b3fe0f75026cf3d914083811b",
+    "generation_run": "3d6469d0a515bbb78133eb1dcf1d12c5f87c1b2db18d44f43573cc6bbe9a5182",
+    "retrieval_dataset": "1f5aa3bfcc328c09f3113afc57e3d932c7374c6e6d69967bbbba400585a5db05",
+    "retrieval_run": "a24445ad3af197d41f72951239ddcd79a8c8042f5dea87c22d137c6a58b304ec"
+  },
+  "passed": true,
+  "retrieval": {
+    "failures": [],
+    "metrics": {
+      "dense": {
+        "hit_rate_at_5": 0.5833333333333334,
+        "mean_average_precision": 0.5833333333333334,
+        "mean_reciprocal_rank": 0.5833333333333334,
+        "ndcg_at_5": 0.5833333333333334,
+        "precision_at_5": 0.11666666666666668,
+        "query_count": 12,
+        "recall_at_5": 0.5833333333333334
+      },
+      "fused": {
+        "hit_rate_at_5": 1.0,
+        "mean_average_precision": 0.5972222222222222,
+        "mean_reciprocal_rank": 0.5972222222222222,
+        "ndcg_at_5": 0.7013756895833502,
+        "precision_at_5": 0.20000000000000004,
+        "query_count": 12,
+        "recall_at_5": 1.0
+      },
+      "hybrid": {
+        "hit_rate_at_5": 1.0,
+        "mean_average_precision": 1.0,
+        "mean_reciprocal_rank": 1.0,
+        "ndcg_at_5": 1.0,
+        "precision_at_5": 0.20000000000000004,
+        "query_count": 12,
+        "recall_at_5": 1.0
+      },
+      "sparse": {
+        "hit_rate_at_5": 0.5,
+        "mean_average_precision": 0.5,
+        "mean_reciprocal_rank": 0.5,
+        "ndcg_at_5": 0.5,
+        "precision_at_5": 0.10000000000000002,
+        "query_count": 12,
+        "recall_at_5": 0.5
+      }
+    },
+    "passed": true,
+    "refusal_accuracy": 1.0
+  },
+  "retrieval_config": {
+    "candidate_pool_size": 20,
+    "context_token_budget": 6000,
+    "fused_candidate_limit": 12,
+    "minimum_relevance_score": 0.35,
+    "rrf_rank_constant": 60
+  },
+  "schema_version": 1,
+  "versions": {
+    "agent_graph": "agent-graph-v1",
+    "dataset": "retrieval-v1+generation-v1",
+    "models": {
+      "embedding": "nomic-embed-text",
+      "reranker": "qwen2.5:7b",
+      "text": "qwen2.5:7b",
+      "vision": "moondream"
+    },
+    "prompt": "grounded-generation-v1"
+  }
+}
