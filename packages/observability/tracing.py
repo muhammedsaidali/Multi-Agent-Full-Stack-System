@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 import re
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -29,6 +31,9 @@ _TRACEPARENT = re.compile(
 )
 _SENSITIVE_KEY = re.compile(
     r"(?i)(password|passwd|secret|token|authorization|cookie|api[_-]?key|access[_-]?key)"
+)
+_SAFE_TOKEN_METRIC_KEY = re.compile(
+    r"(?i)^(?:input_|output_)?tokens?_estimated$|^token_(?:budget|count)$|^consumed_tokens$"
 )
 
 
@@ -102,6 +107,43 @@ class NullSpanSink:
 
     def record(self, span: TraceSpan) -> None:
         del span
+
+
+class CompositeSpanSink:
+    """Fan completed spans out to independently owned exporters."""
+
+    def __init__(self, *sinks: SpanSink) -> None:
+        self._sinks = sinks
+
+    def record(self, span: TraceSpan) -> None:
+        for sink in self._sinks:
+            sink.record(span)
+
+
+class StructuredLoggingSpanSink:
+    """Emit one redacted JSON record per completed span."""
+
+    def __init__(self, logger: logging.Logger | None = None) -> None:
+        self._logger = logger or logging.getLogger("multi_agent.trace")
+
+    def record(self, span: TraceSpan) -> None:
+        payload = {
+            "event": "trace_span",
+            "trace_id": span.trace_id,
+            "span_id": span.span_id,
+            "parent_span_id": span.parent_span_id,
+            "name": span.name,
+            "started_at": span.started_at.isoformat(),
+            "ended_at": span.ended_at.isoformat(),
+            "duration_ms": span.duration_ms,
+            "status": span.status.value,
+            "failure_category": (
+                span.failure_category.value if span.failure_category is not None else None
+            ),
+            "failure_summary": span.failure_summary,
+            "attributes": span.attributes,
+        }
+        self._logger.info(json.dumps(payload, sort_keys=True, separators=(",", ":")))
 
 
 class InMemorySpanSink:
@@ -199,7 +241,7 @@ def sanitize_trace_attributes(attributes: Mapping[str, object]) -> dict[str, obj
     for raw_key, value in list(attributes.items())[:MAX_TRACE_ATTRIBUTES]:
         key = redact_log_text(raw_key)[:128]
         sanitized[key] = (
-            REDACTED if _SENSITIVE_KEY.search(key) else _sanitize_trace_value(value, depth=0)
+            REDACTED if _is_sensitive_key(key) else _sanitize_trace_value(value, depth=0)
         )
     return sanitized
 
@@ -216,9 +258,7 @@ def _sanitize_trace_value(value: object, *, depth: int) -> object:
         for raw_key, item in list(value.items())[:MAX_TRACE_COLLECTION_ITEMS]:
             key = redact_log_text(raw_key)[:128]
             sanitized[key] = (
-                REDACTED
-                if _SENSITIVE_KEY.search(key)
-                else _sanitize_trace_value(item, depth=depth + 1)
+                REDACTED if _is_sensitive_key(key) else _sanitize_trace_value(item, depth=depth + 1)
             )
         return sanitized
     if isinstance(value, (list, tuple, set, frozenset)):
@@ -227,6 +267,10 @@ def _sanitize_trace_value(value: object, *, depth: int) -> object:
             for item in list(value)[:MAX_TRACE_COLLECTION_ITEMS]
         ]
     return redact_log_text(value)
+
+
+def _is_sensitive_key(key: str) -> bool:
+    return bool(_SENSITIVE_KEY.search(key) and not _SAFE_TOKEN_METRIC_KEY.fullmatch(key))
 
 
 class Tracer:

@@ -1,13 +1,25 @@
 """Observability and safe structured-logging helpers."""
 
 from packages.observability.logging import redact_log_text, safe_exception_summary
+from packages.observability.metrics import (
+    InMemoryMetricsSink,
+    MetricsSnapshot,
+    OperationMetrics,
+    PerformanceReport,
+    PerformanceThresholds,
+    ResourceMetrics,
+    evaluate_performance,
+)
+from packages.observability.runtime import ObservabilityRuntime, get_observability_runtime
 from packages.observability.tracing import (
     TRACEPARENT_HEADER,
+    CompositeSpanSink,
     FailureCategory,
     InMemorySpanSink,
     NullSpanSink,
     SpanSink,
     SpanStatus,
+    StructuredLoggingSpanSink,
     TraceContext,
     Tracer,
     TraceSpan,
@@ -20,17 +32,28 @@ from packages.observability.tracing import (
 
 __all__ = [
     "TRACEPARENT_HEADER",
+    "CompositeSpanSink",
     "FailureCategory",
+    "InMemoryMetricsSink",
     "InMemorySpanSink",
+    "MetricsSnapshot",
     "NullSpanSink",
+    "ObservabilityRuntime",
+    "OperationMetrics",
+    "PerformanceReport",
+    "PerformanceThresholds",
+    "ResourceMetrics",
     "SpanSink",
     "SpanStatus",
+    "StructuredLoggingSpanSink",
     "TraceContext",
     "TraceSpan",
     "Tracer",
     "classify_failure",
     "current_trace_context",
+    "evaluate_performance",
     "extract_trace_context",
+    "get_observability_runtime",
     "inject_trace_context",
     "redact_log_text",
     "safe_exception_summary",

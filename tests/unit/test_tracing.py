@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 
 import pytest
 
@@ -10,6 +12,7 @@ from packages.observability import (
     FailureCategory,
     InMemorySpanSink,
     SpanStatus,
+    StructuredLoggingSpanSink,
     TraceContext,
     Tracer,
     current_trace_context,
@@ -86,6 +89,9 @@ def test_trace_attributes_are_bounded_and_preserve_safe_metric_types() -> None:
         {
             "latency_ms": 12.5,
             "success": True,
+            "input_tokens_estimated": 42,
+            "token_budget": 6000,
+            "refresh_token": "never-store",
             "message": "line one\nline two password=never-store",
             **{f"field_{index}": index for index in range(100)},
         }
@@ -94,6 +100,9 @@ def test_trace_attributes_are_bounded_and_preserve_safe_metric_types() -> None:
     assert len(attributes) == 64
     assert attributes["latency_ms"] == 12.5
     assert attributes["success"] is True
+    assert attributes["input_tokens_estimated"] == 42
+    assert attributes["token_budget"] == 6000
+    assert attributes["refresh_token"] == "[REDACTED]"
     assert "never-store" not in str(attributes["message"])
     assert "\\n" in str(attributes["message"])
 
@@ -118,3 +127,26 @@ async def test_concurrent_tasks_never_share_trace_context() -> None:
     assert contexts[0].trace_id != contexts[1].trace_id
     assert current_trace_context() is None
     assert len(sink.spans()) == 2
+
+
+def test_structured_span_log_is_machine_readable_and_redacted(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    logger = logging.getLogger("test.trace")
+    tracer = Tracer(StructuredLoggingSpanSink(logger))
+
+    with (
+        caplog.at_level(logging.INFO, logger="test.trace"),
+        tracer.span(
+            "model.generate_text",
+            attributes={"input_tokens_estimated": 5, "api_token": "do-not-log"},
+        ),
+    ):
+        pass
+
+    payload = json.loads(caplog.records[-1].message)
+    assert payload["event"] == "trace_span"
+    assert payload["status"] == "ok"
+    assert payload["attributes"]["input_tokens_estimated"] == 5
+    assert payload["attributes"]["api_token"] == "[REDACTED]"
+    assert "do-not-log" not in caplog.records[-1].message
