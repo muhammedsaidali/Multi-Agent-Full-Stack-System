@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from apps.api.dependencies import get_current_user, get_database_session
 from packages.domain import User, Workspace
-from packages.storage.repositories import WorkspaceRepository
+from packages.storage.repositories import AuditEventRepository, WorkspaceRepository
 
 WorkspaceName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
@@ -64,6 +64,14 @@ def create_workspace(
     workspace = WorkspaceRepository(session).create_with_owner(
         owner_user_id=user.id,
         name=request.name,
+    )
+    AuditEventRepository(session).record(
+        workspace_id=workspace.id,
+        actor_user_id=user.id,
+        action="workspace.create",
+        resource_type="workspace",
+        resource_id=workspace.id,
+        outcome="success",
     )
     return _workspace_response(workspace)
 

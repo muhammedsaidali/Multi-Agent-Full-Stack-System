@@ -6,7 +6,14 @@ from sqlite3 import Connection as SQLiteConnection
 import pytest
 from sqlalchemy import Engine, create_engine, event, func, select
 
-from packages.domain import Base, User, Workspace, WorkspaceMember, WorkspaceRole
+from packages.domain import (
+    Base,
+    User,
+    Workspace,
+    WorkspaceAccessError,
+    WorkspaceMember,
+    WorkspaceRole,
+)
 from packages.storage import create_session_factory, session_scope
 from packages.storage.repositories import UserRepository, WorkspaceRepository
 
@@ -62,6 +69,76 @@ def test_workspace_creation_persists_owner_membership(database_engine: Engine) -
         membership = repository.get_membership(workspace_id=workspace_id, user_id=user_id)
         assert retrieved.owner_user_id == user_id
         assert membership.role is WorkspaceRole.OWNER
+
+
+def test_workspace_role_hierarchy_rejects_insufficient_authority(
+    database_engine: Engine,
+) -> None:
+    """Phase 14 roles preserve read access while bounding content mutations."""
+
+    session_factory = create_session_factory(database_engine)
+    with session_scope(session_factory) as session:
+        users = UserRepository(session)
+        owner = users.create(email="role-owner@example.com", display_name="Owner")
+        admin = users.create(email="role-admin@example.com", display_name="Admin")
+        member = users.create(email="role-member@example.com", display_name="Member")
+        viewer = users.create(email="role-viewer@example.com", display_name="Viewer")
+        workspaces = WorkspaceRepository(session)
+        workspace = workspaces.create_with_owner(owner_user_id=owner.id, name="Roles")
+        workspaces.add_member(
+            workspace_id=workspace.id,
+            user_id=admin.id,
+            role=WorkspaceRole.ADMIN,
+        )
+        workspaces.add_member(workspace_id=workspace.id, user_id=member.id)
+        workspaces.add_member(
+            workspace_id=workspace.id,
+            user_id=viewer.id,
+            role=WorkspaceRole.VIEWER,
+        )
+        workspace_id = workspace.id
+        owner_id, admin_id, member_id, viewer_id = owner.id, admin.id, member.id, viewer.id
+
+    with session_scope(session_factory) as session:
+        repository = WorkspaceRepository(session)
+        assert (
+            repository.require_role(
+                workspace_id=workspace_id,
+                user_id=owner_id,
+                minimum_role=WorkspaceRole.OWNER,
+            ).role
+            is WorkspaceRole.OWNER
+        )
+        assert (
+            repository.require_role(
+                workspace_id=workspace_id,
+                user_id=admin_id,
+                minimum_role=WorkspaceRole.ADMIN,
+            ).role
+            is WorkspaceRole.ADMIN
+        )
+        assert (
+            repository.require_role(
+                workspace_id=workspace_id,
+                user_id=member_id,
+                minimum_role=WorkspaceRole.MEMBER,
+            ).role
+            is WorkspaceRole.MEMBER
+        )
+        assert (
+            repository.require_role(
+                workspace_id=workspace_id,
+                user_id=viewer_id,
+                minimum_role=WorkspaceRole.VIEWER,
+            ).role
+            is WorkspaceRole.VIEWER
+        )
+        with pytest.raises(WorkspaceAccessError):
+            repository.require_role(
+                workspace_id=workspace_id,
+                user_id=viewer_id,
+                minimum_role=WorkspaceRole.MEMBER,
+            )
 
 
 def test_forced_exception_rolls_back_multi_record_operation(database_engine: Engine) -> None:

@@ -14,7 +14,9 @@ from packages.domain import EntityNotFoundError, User
 from packages.storage.repositories import AuthSessionRepository, UserRepository
 
 MINIMUM_PASSWORD_LENGTH = 12
-DEFAULT_SESSION_TTL = timedelta(hours=12)
+DEFAULT_ACCESS_TOKEN_TTL = timedelta(minutes=15)
+DEFAULT_REFRESH_TOKEN_TTL = timedelta(days=30)
+DEFAULT_SESSION_TTL = DEFAULT_ACCESS_TOKEN_TTL
 _DUMMY_PASSWORD_HASH = hash_password("not-a-real-user-password")
 
 
@@ -37,6 +39,8 @@ class AuthenticatedSession:
     user: User
     access_token: str
     expires_at: datetime
+    refresh_token: str
+    refresh_expires_at: datetime
 
 
 def digest_access_token(access_token: str) -> str:
@@ -53,12 +57,16 @@ class AuthenticationService:
         session: Session,
         *,
         session_ttl: timedelta = DEFAULT_SESSION_TTL,
+        refresh_ttl: timedelta = DEFAULT_REFRESH_TOKEN_TTL,
     ) -> None:
         if session_ttl <= timedelta(0):
             raise ValueError("session_ttl must be positive")
+        if refresh_ttl <= session_ttl:
+            raise ValueError("refresh_ttl must be longer than session_ttl")
         self._users = UserRepository(session)
         self._sessions = AuthSessionRepository(session)
         self._session_ttl = session_ttl
+        self._refresh_ttl = refresh_ttl
 
     def register(self, *, email: str, display_name: str, password: str) -> AuthenticatedSession:
         """Create one credentialed user and immediately issue a bearer session."""
@@ -111,18 +119,43 @@ class AuthenticationService:
         if not revoked:
             raise InvalidSessionError("Invalid or expired authentication session")
 
-    def _issue_session(self, user: User) -> AuthenticatedSession:
+    def refresh(self, refresh_token: str) -> AuthenticatedSession:
+        """Rotate one unexpired refresh credential and revoke its prior session."""
+
+        if not refresh_token.strip():
+            raise InvalidSessionError("Invalid or expired authentication session")
+        now = datetime.now(UTC)
+        prior = self._sessions.consume_refresh(
+            refresh_token_hash=digest_access_token(refresh_token),
+            now=now,
+        )
+        if prior is None:
+            raise InvalidSessionError("Invalid or expired authentication session")
+        try:
+            user = self._users.get(prior.user_id)
+        except EntityNotFoundError as error:
+            raise InvalidSessionError("Invalid or expired authentication session") from error
+        return self._issue_session(user, now=now)
+
+    def _issue_session(self, user: User, *, now: datetime | None = None) -> AuthenticatedSession:
+        issued_at = now or datetime.now(UTC)
         access_token = token_urlsafe(32)
-        expires_at = datetime.now(UTC) + self._session_ttl
+        refresh_token = token_urlsafe(48)
+        expires_at = issued_at + self._session_ttl
+        refresh_expires_at = issued_at + self._refresh_ttl
         self._sessions.create(
             user_id=user.id,
             token_hash=digest_access_token(access_token),
             expires_at=expires_at,
+            refresh_token_hash=digest_access_token(refresh_token),
+            refresh_expires_at=refresh_expires_at,
         )
         return AuthenticatedSession(
             user=user,
             access_token=access_token,
             expires_at=expires_at,
+            refresh_token=refresh_token,
+            refresh_expires_at=refresh_expires_at,
         )
 
 

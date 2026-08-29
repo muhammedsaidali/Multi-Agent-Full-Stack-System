@@ -45,6 +45,7 @@ def test_registration_hashes_credentials_and_persists_only_token_digest(
             password=plaintext,
         )
         access_token = result.access_token
+        refresh_token = result.refresh_token
         user_id = result.user.id
 
     with session_scope(factory) as session:
@@ -56,6 +57,10 @@ def test_registration_hashes_credentials_and_persists_only_token_digest(
         assert auth_session is not None
         assert auth_session.token_hash == digest_access_token(access_token)
         assert access_token != auth_session.token_hash
+        assert auth_session.refresh_token_hash == digest_access_token(refresh_token)
+        assert refresh_token != auth_session.refresh_token_hash
+        assert auth_session.refresh_expires_at is not None
+        assert auth_session.refresh_expires_at > auth_session.expires_at
 
 
 def test_login_authentication_and_logout_are_revocable(database_engine: Engine) -> None:
@@ -110,3 +115,48 @@ def test_expired_session_is_rejected(database_engine: Engine) -> None:
 
     with session_scope(factory) as session, pytest.raises(InvalidSessionError):
         AuthenticationService(session).authenticate(access_token)
+
+
+def test_refresh_rotation_revokes_prior_access_and_rejects_reuse(
+    database_engine: Engine,
+) -> None:
+    """A refresh credential is single-use and replaces the complete prior session."""
+
+    factory = create_session_factory(database_engine)
+    with session_scope(factory) as session:
+        issued = AuthenticationService(session).register(
+            email="refresh@example.com",
+            display_name="Refresh",
+            password="a sufficiently long password",
+        )
+        old_access = issued.access_token
+        old_refresh = issued.refresh_token
+
+    with session_scope(factory) as session:
+        rotated = AuthenticationService(session).refresh(old_refresh)
+        assert rotated.access_token != old_access
+        assert rotated.refresh_token != old_refresh
+
+    with session_scope(factory) as session:
+        service = AuthenticationService(session)
+        with pytest.raises(InvalidSessionError):
+            service.authenticate(old_access)
+        with pytest.raises(InvalidSessionError):
+            service.refresh(old_refresh)
+        assert service.authenticate(rotated.access_token).id == issued.user.id
+
+
+def test_expired_refresh_credential_is_rejected(database_engine: Engine) -> None:
+    factory = create_session_factory(database_engine)
+    with session_scope(factory) as session:
+        issued = AuthenticationService(session).register(
+            email="refresh-expiry@example.com",
+            display_name="Refresh Expiry",
+            password="a sufficiently long password",
+        )
+        auth_session = session.scalar(select(AuthSession))
+        assert auth_session is not None
+        auth_session.refresh_expires_at = datetime.now(UTC) - timedelta(seconds=1)
+
+    with session_scope(factory) as session, pytest.raises(InvalidSessionError):
+        AuthenticationService(session).refresh(issued.refresh_token)

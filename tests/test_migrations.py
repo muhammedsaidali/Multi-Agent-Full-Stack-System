@@ -205,6 +205,50 @@ def test_phase12_run_retrieval_link_is_reversible() -> None:
     assert "DROP COLUMN agent_run_id" in downgrade_sql
 
 
+def test_phase14_workspace_roles_are_reversible() -> None:
+    """Phase 14 expands roles and safely maps them during rollback."""
+
+    upgrade_sql = run_alembic("upgrade", "0010_agent_run_retrieval:0011_workspace_roles", "--sql")
+    assert (
+        "CREATE TYPE workspace_role_v2 AS ENUM ('OWNER', 'ADMIN', 'MEMBER', 'VIEWER')"
+        in upgrade_sql
+    )
+    assert "ALTER COLUMN role TYPE workspace_role_v2" in upgrade_sql
+    assert "ALTER TYPE workspace_role_v2 RENAME TO workspace_role" in upgrade_sql
+
+    downgrade_sql = run_alembic(
+        "downgrade", "0011_workspace_roles:0010_agent_run_retrieval", "--sql"
+    )
+    assert "WHERE role IN ('ADMIN', 'VIEWER')" in downgrade_sql
+    assert "CREATE TYPE workspace_role_v1 AS ENUM ('OWNER', 'MEMBER')" in downgrade_sql
+    assert "ALTER TYPE workspace_role_v1 RENAME TO workspace_role" in downgrade_sql
+
+
+def test_phase14_refresh_credentials_are_reversible() -> None:
+    """Phase 14 adds digest-only refresh rotation state without touching raw tokens."""
+
+    upgrade_sql = run_alembic("upgrade", "0011_workspace_roles:0012_session_refresh", "--sql")
+    assert "ADD COLUMN refresh_token_hash VARCHAR(64)" in upgrade_sql
+    assert "ADD COLUMN refresh_expires_at" in upgrade_sql
+    assert "UNIQUE (refresh_token_hash)" in upgrade_sql
+
+    downgrade_sql = run_alembic("downgrade", "0012_session_refresh:0011_workspace_roles", "--sql")
+    assert "DROP COLUMN refresh_expires_at" in downgrade_sql
+    assert "DROP COLUMN refresh_token_hash" in downgrade_sql
+
+
+def test_phase14_audit_events_are_reversible() -> None:
+    """Phase 14 adds and cleanly removes the privileged-action audit ledger."""
+
+    upgrade_sql = run_alembic("upgrade", "0012_session_refresh:0013_audit_events", "--sql")
+    assert "CREATE TABLE audit_events" in upgrade_sql
+    assert "ck_audit_events_outcome_allowed" in upgrade_sql
+    assert "ix_audit_events_workspace_created_at" in upgrade_sql
+
+    downgrade_sql = run_alembic("downgrade", "0013_audit_events:0012_session_refresh", "--sql")
+    assert "DROP TABLE audit_events" in downgrade_sql
+
+
 def test_initial_revision_is_frozen_from_future_model_changes() -> None:
     """Historical migrations must not import mutable application metadata."""
 

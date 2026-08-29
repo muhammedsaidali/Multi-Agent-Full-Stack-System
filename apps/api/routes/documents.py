@@ -18,10 +18,19 @@ from apps.api.dependencies import (
     get_upload_max_bytes,
 )
 from packages.documents import DocumentLifecycleService, DocumentUploadFailedError
-from packages.domain import Asset, Document, DocumentStatus, EntityNotFoundError, UploadStatus, User
+from packages.domain import (
+    Asset,
+    Document,
+    DocumentStatus,
+    EntityNotFoundError,
+    UploadStatus,
+    User,
+    WorkspaceRole,
+)
 from packages.ingestion import JobQueue
 from packages.storage import ObjectStorage, UploadValidationError
 from packages.storage.repositories import (
+    AuditEventRepository,
     DocumentRepository,
     VisualAssetRepository,
     WorkspaceRepository,
@@ -150,6 +159,19 @@ async def upload_document(
         raise HTTPException(status_code=400, detail=str(error)) from error
     except DocumentUploadFailedError as error:
         raise HTTPException(status_code=503, detail="Object storage is unavailable") from error
+    AuditEventRepository(session).record(
+        workspace_id=workspace_id,
+        actor_user_id=user.id,
+        action="document.upload",
+        resource_type="document",
+        resource_id=result.document.id,
+        outcome="success",
+        details={
+            "document_version_id": result.version.id,
+            "job_id": result.job.id,
+            "document_created": result.document_created,
+        },
+    )
     return DocumentSubmissionResponse(
         document_id=result.document.id,
         document_version_id=result.version.id,
@@ -202,10 +224,22 @@ def delete_document(
 ) -> Response:
     """Soft-delete one document after membership authorization."""
 
-    WorkspaceRepository(session).get_for_user(workspace_id=workspace_id, user_id=user.id)
+    WorkspaceRepository(session).require_role(
+        workspace_id=workspace_id,
+        user_id=user.id,
+        minimum_role=WorkspaceRole.MEMBER,
+    )
     DocumentRepository(session).soft_delete(
         workspace_id=workspace_id,
         document_id=document_id,
+    )
+    AuditEventRepository(session).record(
+        workspace_id=workspace_id,
+        actor_user_id=user.id,
+        action="document.delete",
+        resource_type="document",
+        resource_id=document_id,
+        outcome="success",
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -233,6 +267,15 @@ def reindex_document(
         workspace_id=workspace_id,
         document_id=document_id,
         user_id=user.id,
+    )
+    AuditEventRepository(session).record(
+        workspace_id=workspace_id,
+        actor_user_id=user.id,
+        action="document.reindex",
+        resource_type="document",
+        resource_id=result.document.id,
+        outcome="success",
+        details={"document_version_id": result.version.id, "job_id": result.job.id},
     )
     return DocumentSubmissionResponse(
         document_id=result.document.id,

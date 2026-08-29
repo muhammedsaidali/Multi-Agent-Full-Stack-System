@@ -1,3 +1,5 @@
+import { NextResponse } from "next/server";
+
 const DEFAULT_API_ORIGIN = "http://127.0.0.1:8000";
 
 export function backendUrl(path: string): URL {
@@ -5,8 +7,8 @@ export function backendUrl(path: string): URL {
   return new URL(`/v1/${path.replace(/^\//u, "")}`, origin);
 }
 
-export function safeApiError(status: number, message: string): Response {
-  return Response.json(
+export function safeApiError(status: number, message: string): NextResponse {
+  return NextResponse.json(
     {
       error: {
         code: status === 401 ? "unauthorized" : "http_error",

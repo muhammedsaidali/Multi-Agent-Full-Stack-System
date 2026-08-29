@@ -5,7 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from packages.domain import Document, DocumentVersion, IngestionJob
+from packages.domain import Document, DocumentVersion, IngestionJob, WorkspaceRole
 from packages.ingestion import JobQueue, QueueError
 from packages.storage import ObjectStorage, UploadService
 from packages.storage.repositories import (
@@ -63,6 +63,11 @@ class DocumentLifecycleService:
     ) -> DocumentSubmission:
         """Validate/store a file, persist one job, commit, and then publish it."""
 
+        WorkspaceRepository(self._session).require_role(
+            workspace_id=workspace_id,
+            user_id=user_id,
+            minimum_role=WorkspaceRole.MEMBER,
+        )
         result = UploadService(
             self._session,
             self._storage,
@@ -103,9 +108,10 @@ class DocumentLifecycleService:
     ) -> DocumentSubmission:
         """Reset the current version's durable job and republish after commit."""
 
-        WorkspaceRepository(self._session).get_for_user(
+        WorkspaceRepository(self._session).require_role(
             workspace_id=workspace_id,
             user_id=user_id,
+            minimum_role=WorkspaceRole.MEMBER,
         )
         documents = DocumentRepository(self._session)
         document = documents.get(workspace_id=workspace_id, document_id=document_id)

@@ -105,8 +105,17 @@ class AuthSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "auth_sessions"
     __table_args__ = (
         CheckConstraint("char_length(token_hash) = 64", name="token_hash_sha256"),
+        CheckConstraint(
+            "refresh_token_hash IS NULL OR char_length(refresh_token_hash) = 64",
+            name="refresh_token_hash_sha256",
+        ),
         Index("ix_auth_sessions_user_id_expires_at", "user_id", "expires_at"),
         Index("ix_auth_sessions_expires_at_revoked_at", "expires_at", "revoked_at"),
+        Index(
+            "ix_auth_sessions_refresh_expires_at_revoked_at",
+            "refresh_expires_at",
+            "revoked_at",
+        ),
     )
 
     user_id: Mapped[UUID] = mapped_column(
@@ -116,6 +125,8 @@ class AuthSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    refresh_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    refresh_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -158,6 +169,35 @@ class WorkspaceMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Enum(WorkspaceRole, name="workspace_role"),
         nullable=False,
     )
+
+
+class AuditEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One append-only security-relevant action without request secrets or payloads."""
+
+    __tablename__ = "audit_events"
+    __table_args__ = (
+        CheckConstraint("char_length(trim(action)) > 0", name="action_not_blank"),
+        CheckConstraint("char_length(trim(resource_type)) > 0", name="resource_type_not_blank"),
+        CheckConstraint("outcome IN ('success', 'denied', 'failure')", name="outcome_allowed"),
+        Index("ix_audit_events_workspace_created_at", "workspace_id", "created_at"),
+        Index("ix_audit_events_actor_created_at", "actor_user_id", "created_at"),
+        Index("ix_audit_events_action_created_at", "action", "created_at"),
+    )
+
+    workspace_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("workspaces.id", ondelete="RESTRICT"),
+    )
+    actor_user_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+    )
+    action: Mapped[str] = mapped_column(String(100), nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    resource_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)
+    request_id: Mapped[str | None] = mapped_column(String(100))
+    details: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
 
 
 class Document(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):

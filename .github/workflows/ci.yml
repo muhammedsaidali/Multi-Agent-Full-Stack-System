@@ -170,3 +170,41 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run desktop and mobile browser acceptance
         run: npm run test:e2e
+
+  security:
+    name: Dependency and container security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements*.txt
+      - name: Audit Python dependencies
+        run: |
+          python -m pip install --upgrade pip==26.2.1
+          python -m pip install -r requirements-dev.txt
+          python -m pip install pip-audit==2.10.1
+          python -m pip_audit --skip-editable
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Audit frontend dependencies
+        run: |
+          npm ci
+          npm audit --audit-level=high
+      - name: Build worker image as a non-root runtime
+        run: docker build --tag phase14-worker --file infrastructure/docker/worker.Dockerfile .
+      - name: Scan worker image for critical vulnerabilities
+        run: >-
+          docker run --rm
+          --volume /var/run/docker.sock:/var/run/docker.sock
+          ghcr.io/aquasecurity/trivy:0.74.0@sha256:ee940acbf1f58ebadb42d01434ce4609530bf1b52536afbd1eee66cd7123c5c9
+          image --exit-code 1 --severity CRITICAL phase14-worker

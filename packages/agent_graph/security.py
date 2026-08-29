@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import ipaddress
-from urllib.parse import urlsplit
+from collections.abc import Callable
+from dataclasses import dataclass
+from urllib.parse import SplitResult, urljoin, urlsplit
 from uuid import UUID
 
 from packages.agent_graph.contracts import (
@@ -16,6 +18,60 @@ from packages.agent_graph.contracts import (
 
 class AgentGraphSecurityError(ValueError):
     """A graph request or agent output violated a deterministic security boundary."""
+
+
+AddressResolver = Callable[[str, int], tuple[str, ...]]
+
+
+@dataclass(frozen=True, slots=True)
+class AuthorizedExternalUrl:
+    """A validated HTTPS target and the exact public addresses authorized for I/O."""
+
+    url: str
+    hostname: str
+    port: int
+    resolved_addresses: tuple[str, ...]
+
+
+def authorize_external_url(
+    url: str,
+    *,
+    resolve: AddressResolver,
+) -> AuthorizedExternalUrl:
+    """Resolve and authorize every address before an outbound adapter may connect."""
+
+    parsed = _parse_external_url(url)
+    hostname = parsed.hostname or ""
+    port = parsed.port or 443
+    try:
+        literal = ipaddress.ip_address(hostname)
+    except ValueError:
+        addresses = resolve(hostname, port)
+    else:
+        addresses = (str(literal),)
+    if not addresses:
+        raise AgentGraphSecurityError("web evidence URL did not resolve")
+    for address in addresses:
+        _require_public_address(address)
+    return AuthorizedExternalUrl(
+        url=parsed.geturl(),
+        hostname=hostname,
+        port=port,
+        resolved_addresses=tuple(addresses),
+    )
+
+
+def authorize_external_redirect(
+    source_url: str,
+    location: str,
+    *,
+    resolve: AddressResolver,
+) -> AuthorizedExternalUrl:
+    """Authorize a redirect independently; callers must never follow it automatically."""
+
+    if not location.strip():
+        raise AgentGraphSecurityError("external redirect location is empty")
+    return authorize_external_url(urljoin(source_url, location), resolve=resolve)
 
 
 def resolve_permitted_documents(authorization: AgentGraphAuthorization) -> tuple[UUID, ...]:
@@ -65,15 +121,38 @@ def validate_synthesis_citations(
 
 
 def _require_safe_external_url(url: str) -> None:
-    parsed = urlsplit(url)
-    hostname = (parsed.hostname or "").lower().rstrip(".")
-    if parsed.scheme.lower() != "https" or not hostname:
-        raise AgentGraphSecurityError("web evidence URL must use HTTPS")
-    if hostname == "localhost" or hostname.endswith((".local", ".internal", ".localhost")):
-        raise AgentGraphSecurityError("web evidence URL targets a local host")
+    parsed = _parse_external_url(url)
+    hostname = parsed.hostname or ""
     try:
         address = ipaddress.ip_address(hostname)
     except ValueError:
         return
+    if not address.is_global:
+        raise AgentGraphSecurityError("web evidence URL targets a non-public address")
+
+
+def _parse_external_url(url: str) -> SplitResult:
+    parsed = urlsplit(url)
+    hostname = (parsed.hostname or "").lower().rstrip(".")
+    if parsed.scheme.lower() != "https" or not hostname:
+        raise AgentGraphSecurityError("web evidence URL must use HTTPS")
+    if parsed.username is not None or parsed.password is not None:
+        raise AgentGraphSecurityError("web evidence URL must not contain credentials")
+    if hostname == "localhost" or hostname.endswith((".local", ".internal", ".localhost")):
+        raise AgentGraphSecurityError("web evidence URL targets a local host")
+    try:
+        port = parsed.port
+    except ValueError as error:
+        raise AgentGraphSecurityError("web evidence URL has an invalid port") from error
+    return parsed._replace(netloc=_normalized_netloc(hostname, port))
+
+
+def _normalized_netloc(hostname: str, port: int | None) -> str:
+    host = f"[{hostname}]" if ":" in hostname else hostname
+    return f"{host}:{port}" if port is not None else host
+
+
+def _require_public_address(value: str) -> None:
+    address = ipaddress.ip_address(value.split("%", maxsplit=1)[0])
     if not address.is_global:
         raise AgentGraphSecurityError("web evidence URL targets a non-public address")

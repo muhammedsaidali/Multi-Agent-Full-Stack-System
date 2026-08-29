@@ -22,6 +22,8 @@ class AuthSessionRepository:
         user_id: UUID,
         token_hash: str,
         expires_at: datetime,
+        refresh_token_hash: str,
+        refresh_expires_at: datetime,
     ) -> AuthSession:
         """Persist one active session for an existing user."""
 
@@ -29,6 +31,8 @@ class AuthSessionRepository:
             user_id=user_id,
             token_hash=token_hash,
             expires_at=expires_at,
+            refresh_token_hash=refresh_token_hash,
+            refresh_expires_at=refresh_expires_at,
         )
         self._session.add(auth_session)
         try:
@@ -57,3 +61,22 @@ class AuthSessionRepository:
         auth_session.revoked_at = revoked_at
         self._session.flush()
         return True
+
+    def consume_refresh(self, *, refresh_token_hash: str, now: datetime) -> AuthSession | None:
+        """Lock and revoke one unexpired refresh credential before rotation."""
+
+        auth_session = self._session.scalar(
+            select(AuthSession)
+            .where(
+                AuthSession.refresh_token_hash == refresh_token_hash,
+                AuthSession.refresh_expires_at.is_not(None),
+                AuthSession.refresh_expires_at > now,
+                AuthSession.revoked_at.is_(None),
+            )
+            .with_for_update()
+        )
+        if auth_session is None:
+            return None
+        auth_session.revoked_at = now
+        self._session.flush()
+        return auth_session

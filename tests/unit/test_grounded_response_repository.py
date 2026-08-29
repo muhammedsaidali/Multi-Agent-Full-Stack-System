@@ -67,10 +67,13 @@ def database_engine() -> Iterator[Engine]:
     engine.dispose()
 
 
-def _seed(engine: Engine) -> SeededSources:
+def _seed(engine: Engine, *, suffix: str = "") -> SeededSources:
     factory = create_session_factory(engine)
     with session_scope(factory) as session:
-        user = UserRepository(session).create(email="owner@example.com", display_name="Owner")
+        user = UserRepository(session).create(
+            email=f"owner{suffix}@example.com",
+            display_name=f"Owner {suffix}".strip(),
+        )
         workspace = WorkspaceRepository(session).create_with_owner(
             owner_user_id=user.id,
             name="Grounded",
@@ -217,6 +220,30 @@ def test_standalone_visual_citation_resolves_to_retained_asset(database_engine: 
         assert persisted.citations[0].document_page_id is None
         assert persisted.citations[0].asset_id == seeded.original_asset_id
         assert persisted.citations[0].locator["visual_asset_id"] == str(seeded.visual_id)
+
+
+def test_cross_workspace_citation_is_rejected_before_answer_persistence(
+    database_engine: Engine,
+) -> None:
+    """TC-14.3: a valid locator from another tenant cannot become a citation."""
+
+    local = _seed(database_engine, suffix="-local")
+    foreign = _seed(database_engine, suffix="-foreign")
+    factory = create_session_factory(database_engine)
+    with (
+        session_scope(factory) as session,
+        pytest.raises(CitationSourceError, match="deleted or unavailable"),
+    ):
+        GroundedResponseRepository(session).persist(
+            workspace_id=local.workspace_id,
+            conversation_id=local.conversation_id,
+            result=_result(foreign),
+            model_name="grounded-test-v1",
+        )
+
+    with session_scope(factory) as session:
+        assert session.scalar(select(func.count()).select_from(Message)) == 0
+        assert session.scalar(select(func.count()).select_from(Citation)) == 0
 
 
 def test_deleted_source_keeps_history_but_cannot_support_a_new_message(
