@@ -8,6 +8,7 @@ from uuid import UUID
 import pytest
 
 from packages.config import RetrievalSettings
+from packages.observability import InMemorySpanSink, Tracer
 from packages.retrieval import (
     DenseVectorKind,
     EvidenceModality,
@@ -180,12 +181,14 @@ def test_service_runs_complete_hybrid_flow_and_returns_diagnostics() -> None:
         workspace_id=WORKSPACE_ID,
         selected_document_ids=(DOCUMENT_ID,),
     )
+    sink = InMemorySpanSink()
     service = HybridRetrievalService(
         settings=RetrievalSettings(),
         store=store,
         dense_encoder=dense_encoder,
         sparse_encoder=sparse_encoder,
         scorer=scorer,
+        tracer=Tracer(sink),
     )
 
     result = service.retrieve("  account threshold  ", scope)
@@ -214,6 +217,26 @@ def test_service_runs_complete_hybrid_flow_and_returns_diagnostics() -> None:
     assert sparse_encoder.queries == ["account threshold"]
     assert store.calls[0] == ("dense", scope, DenseVectorKind.TEXT, 20)
     assert store.calls[1][0:2] == ("sparse", scope)
+    spans = sink.spans()
+    assert {span.name for span in spans} == {
+        "retrieval.hybrid",
+        "retrieval.encode_dense",
+        "retrieval.encode_sparse",
+        "retrieval.search_dense",
+        "retrieval.search_sparse",
+        "retrieval.fuse",
+        "retrieval.rerank",
+        "retrieval.grade",
+    }
+    root = next(span for span in spans if span.name == "retrieval.hybrid")
+    assert root.attributes["decision"] == "accepted"
+    assert root.attributes["selected_candidate_count"] == 3
+    assert all(span.trace_id == root.trace_id for span in spans)
+    serialized = " ".join(str(span.attributes) for span in spans)
+    assert "account threshold" not in serialized
+    assert str(USER_ID) not in serialized
+    assert str(WORKSPACE_ID) not in serialized
+    assert str(DOCUMENT_ID) not in serialized
 
 
 def test_service_returns_low_confidence_instead_of_unrelated_context() -> None:

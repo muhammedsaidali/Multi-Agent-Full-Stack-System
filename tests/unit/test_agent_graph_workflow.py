@@ -30,6 +30,7 @@ from packages.agent_graph import (
 )
 from packages.agent_graph.nodes import AgentGraphNodes
 from packages.config import AgentGraphSettings
+from packages.observability import InMemorySpanSink, Tracer
 
 
 @dataclass
@@ -374,6 +375,40 @@ def test_every_node_and_agent_execution_has_an_ordered_trajectory() -> None:
     assert len(harness.persister.results) == 1
 
 
+def test_query_trace_covers_graph_nodes_without_tenant_or_query_data() -> None:
+    """TC-15.1/15.7: graph traces are complete and contain metadata only."""
+
+    sink = InMemorySpanSink()
+    request = _request()
+    harness = _harness((AgentKind.DOCUMENT, AgentKind.MULTIMODAL), tracer=Tracer(sink))
+
+    result = harness.graph.invoke(request)
+
+    assert result is not None
+    spans = sink.spans()
+    root = next(span for span in spans if span.name == "agent_graph.query")
+    names = {span.name for span in spans}
+    assert names >= {
+        "agent_graph.authenticate_and_authorize",
+        "agent_graph.supervisor_plan",
+        "agent_graph.document_research",
+        "agent_graph.multimodal_research",
+        "agent_graph.merge_evidence",
+        "agent_graph.synthesis",
+        "agent_graph.verification",
+        "agent_graph.citation_validation",
+        "agent_graph.persist_result",
+    }
+    assert all(span.trace_id == root.trace_id for span in spans)
+    assert root.attributes["outcome"] == "answered"
+    assert root.attributes["evidence_count"] == 2
+    serialized = " ".join(str(span.attributes) for span in spans)
+    assert request.query not in serialized
+    assert str(request.authorization.user_id) not in serialized
+    assert str(request.authorization.workspace_id) not in serialized
+    assert str(request.run_id) not in serialized
+
+
 def test_expired_execution_deadline_stops_before_agent_work() -> None:
     harness = _harness((AgentKind.DOCUMENT,))
     nodes = AgentGraphNodes(
@@ -401,6 +436,7 @@ def _harness(
     subqueries: tuple[str, ...] = ("What does the evidence say?",),
     document_id: UUID | None = None,
     interrupt_after: tuple[str, ...] = (),
+    tracer: Tracer | None = None,
 ) -> Harness:
     supervisor = FakeSupervisor(
         SupervisorPlan(agents=agents, subqueries=subqueries, rationale="test route")
@@ -433,6 +469,7 @@ def _harness(
             query_rewriter=rewriter,
             conversation_loader=FakeMemory(),
             persister=persister,
+            tracer=tracer or Tracer(),
         ),
         settings=AgentGraphSettings(),
         checkpointer=InMemorySaver(serde=checkpoint_serializer()),

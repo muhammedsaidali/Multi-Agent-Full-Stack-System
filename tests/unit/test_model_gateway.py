@@ -12,6 +12,7 @@ from packages.models import (
     ModelHealth,
     ModelUnavailableError,
 )
+from packages.observability import InMemorySpanSink, Tracer
 
 pytestmark = pytest.mark.unit
 
@@ -114,6 +115,47 @@ def test_gateway_uses_injected_provider_without_ollama() -> None:
         "image:image/png:5:describe",
         "structured-image:image/png:5:classify",
     ]
+
+
+def test_gateway_records_redacted_model_usage_without_inputs() -> None:
+    """TC-15.3/15.7: usage is traceable without retaining prompts or images."""
+
+    sink = InMemorySpanSink()
+    gateway = ModelGateway(
+        healthy_provider(),
+        tracer=Tracer(sink),
+        model_versions={
+            "text": "text-model",
+            "vision": "vision-model",
+            "embedding": "embedding-model",
+        },
+    )
+
+    gateway.generate_text("private prompt", system_prompt="secret instruction")
+    gateway.generate_structured("private topic", Topic)
+    gateway.generate_embedding("private embedding input")
+    gateway.analyze_image("private visual prompt", b"private-image")
+    gateway.analyze_image_structured("private classification", b"private-image", Topic)
+
+    spans = sink.spans()
+    assert {span.name for span in spans} == {
+        "model.generate_text",
+        "model.generate_structured",
+        "model.generate_embedding",
+        "model.analyze_image",
+        "model.analyze_image_structured",
+    }
+    assert all(span.attributes["provider"] == "fake" for span in spans)
+    assert all("input_tokens_estimated" in span.attributes for span in spans)
+    assert (
+        next(span for span in spans if span.name == "model.generate_embedding").attributes[
+            "vector_dimensions"
+        ]
+        == 3
+    )
+    serialized = " ".join(str(span.attributes) for span in spans)
+    assert "private" not in serialized
+    assert "secret instruction" not in serialized
 
 
 def test_ensure_ready_returns_healthy_snapshot() -> None:

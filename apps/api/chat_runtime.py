@@ -133,6 +133,7 @@ class ProductionAgentGraphExecutor:
                     self._gateway,
                     model_version=settings.ollama_text_model,
                 ),
+                tracer=self._gateway.tracer,
             )
             with session_scope(self._session_factory) as session:
                 recording_retrieval = _RecordingRetrievalService(
@@ -162,6 +163,7 @@ class ProductionAgentGraphExecutor:
                     verification=StructuredVerificationAgent(self._gateway),
                     query_rewriter=StructuredQueryRewriter(self._gateway),
                     conversation_loader=PersistentConversationLoader(memory),
+                    tracer=self._gateway.tracer,
                 )
                 with postgres_checkpointer(
                     load_persistence_settings().database_url

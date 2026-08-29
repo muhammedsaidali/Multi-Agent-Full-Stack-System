@@ -16,4 +16,12 @@ def create_model_gateway(
         raise ValueError("settings and provider are mutually exclusive")
     if provider is not None:
         return ModelGateway(provider)
-    return ModelGateway(OllamaProvider(settings or get_settings()))
+    configured = settings or get_settings()
+    return ModelGateway(
+        OllamaProvider(configured),
+        model_versions={
+            "text": configured.ollama_text_model,
+            "vision": configured.ollama_vision_model,
+            "embedding": configured.ollama_embedding_model,
+        },
+    )
