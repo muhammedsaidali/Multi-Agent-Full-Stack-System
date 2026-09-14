@@ -9,9 +9,11 @@ from packages.models.errors import (
 )
 from packages.models.factory import create_model_gateway
 from packages.models.gateway import ModelGateway, ModelHealth, ModelProvider
+from packages.models.groq_provider import GroqProvider
 from packages.models.ollama_provider import OllamaProvider
 
 __all__ = [
+    "GroqProvider",
     "ModelConnectionError",
     "ModelGateway",
     "ModelGatewayError",

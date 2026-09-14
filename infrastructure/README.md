@@ -32,6 +32,11 @@ before API and worker startup.
 If a default host port is already reserved, change its corresponding `*_HOST_PORT` value in `.env`;
 container-to-container ports remain unchanged.
 
+To enable the optional **Cloud · Groq** choice in chat, create a Groq API key and set
+`GROQ_API_KEY` in `.env` before starting the stack. The key remains in the API container and is
+never sent to the browser. **Local · Ollama** remains the default, and document embeddings continue
+to use the configured local Ollama embedding model for both chat choices.
+
 Stop containers without deleting retained data:
 
 ```powershell

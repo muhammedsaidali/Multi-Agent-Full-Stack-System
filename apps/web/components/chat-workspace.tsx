@@ -61,6 +61,7 @@ export function ChatWorkspace({
   const [agentSteps, setAgentSteps] = useState<readonly ChatAgentStep[]>([]);
   const [lastPrompt, setLastPrompt] = useState<string | undefined>();
   const [webResearchEnabled, setWebResearchEnabled] = useState(false);
+  const [modelProvider, setModelProvider] = useState<"ollama" | "groq">("ollama");
   const [citationsByMessage, setCitationsByMessage] = useState<
     Readonly<Record<string, readonly CitationView[]>>
   >({});
@@ -184,6 +185,7 @@ export function ChatWorkspace({
         content: prompt,
         conversationId: activeConversationId,
         documentIds: selectedDocumentIds,
+        modelProvider,
         onEvent: (event) => {
           if (event.event === "accepted") {
             const runId = readString(event, "run_id");
@@ -252,7 +254,7 @@ export function ChatWorkspace({
     } catch (caught) {
       setError(errorMessage(caught, "The conversation list could not be refreshed."));
     }
-  }, [activeConversationId, activeRun.status, selectedDocumentIds, webResearchEnabled, workspace.id]);
+  }, [activeConversationId, activeRun.status, modelProvider, selectedDocumentIds, webResearchEnabled, workspace.id]);
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement, SubmitEvent>): Promise<void> {
     event.preventDefault();
@@ -482,6 +484,20 @@ export function ChatWorkspace({
               <textarea disabled={activeConversation === undefined || activeRun.status === "running"} name="chatMessage" placeholder="Ask a question grounded in your selected sources…" required rows={3} />
             </label>
             <div>
+              <label className="model-selector">
+                <span>Model</span>
+                <select
+                  aria-label="Model provider"
+                  disabled={activeRun.status === "running"}
+                  onChange={(event) => {
+                    setModelProvider(event.currentTarget.value as "ollama" | "groq");
+                  }}
+                  value={modelProvider}
+                >
+                  <option value="ollama">Local · Ollama</option>
+                  <option value="groq">Cloud · Groq</option>
+                </select>
+              </label>
               <label className="web-toggle"><input checked={webResearchEnabled} onChange={(event) => {
                 setWebResearchEnabled(event.currentTarget.checked);
               }} type="checkbox" />Allow safe web research</label>

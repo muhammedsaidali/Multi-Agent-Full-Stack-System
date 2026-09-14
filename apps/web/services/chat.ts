@@ -88,6 +88,7 @@ export async function streamChat(
     conversationId: string;
     documentIds: readonly string[];
     onEvent: (event: ChatStreamEvent) => void;
+    modelProvider: "ollama" | "groq";
     signal?: AbortSignal;
     webResearchEnabled: boolean;
     workspaceId: string;
@@ -98,6 +99,7 @@ export async function streamChat(
       content: details.content,
       conversation_id: details.conversationId,
       document_ids: details.documentIds,
+      model_provider: details.modelProvider,
       web_research_enabled: details.webResearchEnabled,
       workspace_id: details.workspaceId,
     }),

@@ -1458,6 +1458,28 @@ h2 {
   margin-right: auto;
 }
 
+.model-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.model-selector select {
+  padding: 8px 30px 8px 10px;
+  border: 1px solid #cfd9d4;
+  border-radius: 10px;
+  color: var(--ink);
+  background: white;
+  font: inherit;
+}
+
+.model-selector select:focus {
+  border-color: var(--forest);
+  outline: 3px solid rgb(23 76 60 / 12%);
+}
+
 .retry-card {
   display: flex;
   align-items: center;
@@ -1895,6 +1917,10 @@ h2 {
 
   .web-toggle {
     width: 100%;
+  }
+
+  .model-selector {
+    margin-right: auto;
   }
 
   .run-inspector {

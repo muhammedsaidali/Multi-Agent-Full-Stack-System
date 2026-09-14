@@ -47,6 +47,15 @@ class SuccessfulExecutor:
         return _result(request)
 
 
+class RecordingExecutor(SuccessfulExecutor):
+    def __init__(self) -> None:
+        self.requests: list[AgentGraphRequest] = []
+
+    def execute(self, request: AgentGraphRequest) -> AgentGraphResult:
+        self.requests.append(request)
+        return super().execute(request)
+
+
 class StoppingExecutor:
     def __init__(self, registry: ChatStopRegistry) -> None:
         self._registry = registry
@@ -189,6 +198,31 @@ def test_stream_orders_graph_events_then_answer_and_persists_completion(api: Api
         )
         assert [message.role.value for message in messages] == ["user", "assistant"]
         assert messages[-1].id == UUID(str(events[-1][1]["message_id"]))
+
+
+def test_stream_forwards_selected_cloud_model_provider() -> None:
+    executor = RecordingExecutor()
+    harness_iterator = _api_harness(executor)
+    api = next(harness_iterator)
+    try:
+        token, workspace_id, conversation_id = _identity_and_conversation(
+            api.client, "groq-choice@example.com"
+        )
+        response = api.client.post(
+            "/v1/chat/stream",
+            json={
+                "workspace_id": workspace_id,
+                "conversation_id": conversation_id,
+                "content": "Use the cloud model",
+                "model_provider": "groq",
+            },
+            headers=_headers(token),
+        )
+
+        assert response.status_code == 200
+        assert executor.requests[0].model_provider == "groq"
+    finally:
+        harness_iterator.close()
 
 
 def test_stop_signal_prevents_answer_tokens_and_keeps_cancelled_state() -> None:

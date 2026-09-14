@@ -35,7 +35,7 @@ from packages.config import (
 from packages.memory import ConversationMemoryService
 from packages.memory.rewriting import QueryRewriteService
 from packages.memory.summarization import ConversationSummarizer
-from packages.models import ModelGateway
+from packages.models import ModelGateway, create_model_gateway
 from packages.retrieval import (
     GatewayPairwiseScorer,
     HashedTermFrequencyEncoder,
@@ -114,6 +114,16 @@ class ProductionAgentGraphExecutor:
 
     def execute(self, request: AgentGraphRequest) -> AgentGraphResult:
         settings = load_settings()
+        generation_gateway = (
+            self._gateway
+            if request.model_provider == "ollama"
+            else create_model_gateway(settings=settings, provider_name=request.model_provider)
+        )
+        generation_model = (
+            settings.ollama_text_model
+            if request.model_provider == "ollama"
+            else settings.groq_text_model
+        )
         retrieval_settings = load_retrieval_settings()
         graph_settings = load_agent_graph_settings()
         client = create_qdrant_client(retrieval_settings)
@@ -130,10 +140,10 @@ class ProductionAgentGraphExecutor:
                     bucket_count=retrieval_settings.retrieval_sparse_hash_buckets
                 ),
                 scorer=GatewayPairwiseScorer(
-                    self._gateway,
-                    model_version=settings.ollama_text_model,
+                    generation_gateway,
+                    model_version=generation_model,
                 ),
-                tracer=self._gateway.tracer,
+                tracer=generation_gateway.tracer,
             )
             with session_scope(self._session_factory) as session:
                 recording_retrieval = _RecordingRetrievalService(
@@ -143,13 +153,13 @@ class ProductionAgentGraphExecutor:
                 )
                 memory = ConversationMemoryService(
                     ConversationMemoryRepository(session),
-                    QueryRewriteService(self._gateway),
-                    ConversationSummarizer(self._gateway),
+                    QueryRewriteService(generation_gateway),
+                    ConversationSummarizer(generation_gateway),
                     settings=load_conversation_memory_settings(),
-                    model_name=settings.ollama_text_model,
+                    model_name=generation_model,
                 )
                 dependencies = AgentGraphDependencies(
-                    supervisor=StructuredSupervisorAgent(self._gateway),
+                    supervisor=StructuredSupervisorAgent(generation_gateway),
                     document_research=HybridRetrievalResearchAgent(
                         recording_retrieval,
                         source=EvidenceSource.DOCUMENT,
@@ -159,11 +169,11 @@ class ProductionAgentGraphExecutor:
                         source=EvidenceSource.VISUAL,
                     ),
                     web_research=_DisabledWebResearch(),
-                    synthesis=StructuredSynthesisAgent(self._gateway),
-                    verification=StructuredVerificationAgent(self._gateway),
-                    query_rewriter=StructuredQueryRewriter(self._gateway),
+                    synthesis=StructuredSynthesisAgent(generation_gateway),
+                    verification=StructuredVerificationAgent(generation_gateway),
+                    query_rewriter=StructuredQueryRewriter(generation_gateway),
                     conversation_loader=PersistentConversationLoader(memory),
-                    tracer=self._gateway.tracer,
+                    tracer=generation_gateway.tracer,
                 )
                 with postgres_checkpointer(
                     load_persistence_settings().database_url

@@ -93,6 +93,11 @@ class Settings(PersistenceSettings):
     ollama_context_limit: Annotated[int, Field(gt=0)]
     ollama_request_timeout_seconds: Annotated[float, Field(gt=0)]
     ollama_max_retries: Annotated[int, Field(ge=0, le=10)]
+    groq_api_key: SecretStr | None = None
+    groq_base_url: AnyHttpUrl = AnyHttpUrl("https://api.groq.com/openai/v1")
+    groq_text_model: NonEmptyText = "openai/gpt-oss-20b"
+    groq_request_timeout_seconds: Annotated[float, Field(gt=0)] = 60.0
+    groq_max_retries: Annotated[int, Field(ge=0, le=10)] = 2
 
 
 class ObjectStorageSettings(BaseSettings):
