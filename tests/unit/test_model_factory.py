@@ -106,3 +106,14 @@ def test_factory_rejects_ambiguous_sources() -> None:
             settings=configured_settings(),
             provider=FactoryFakeProvider(),
         )
+
+
+def test_factory_creates_selected_groq_gateway_lazily() -> None:
+    gateway = create_model_gateway(settings=configured_settings(), provider_name="groq")
+
+    assert gateway.provider_name == "groq"
+
+
+def test_factory_rejects_unknown_provider() -> None:
+    with pytest.raises(ValueError, match="unsupported model provider"):
+        create_model_gateway(settings=configured_settings(), provider_name="unknown")

@@ -8,7 +8,16 @@ from sqlite3 import Connection as SQLiteConnection
 import pytest
 from sqlalchemy import Engine, create_engine, event
 
-from packages.domain import Base, IngestionJob, IngestionJobStatus, IngestionStage
+from packages.domain import (
+    Base,
+    Document,
+    DocumentStatus,
+    DocumentVersion,
+    IngestionJob,
+    IngestionJobStatus,
+    IngestionStage,
+    UploadStatus,
+)
 from packages.ingestion import (
     IngestionJobService,
     IngestionPipeline,
@@ -101,6 +110,13 @@ def test_worker_progresses_all_stages_and_completes(database_engine: Engine) -> 
     assert outcome.status is IngestionJobStatus.COMPLETED
     assert outcome.stage is IngestionStage.COMPLETED
     assert outcome.progress_percent == 100
+    with session_scope(factory) as session:
+        job = session.get(IngestionJob, submitted.job_id)
+        assert job is not None
+        document = session.get(Document, job.document_id)
+        version = session.get(DocumentVersion, job.document_version_id)
+        assert document is not None and document.status is DocumentStatus.READY
+        assert version is not None and version.upload_status is UploadStatus.READY
 
 
 def test_duplicate_delivery_after_completion_is_a_no_op(database_engine: Engine) -> None:
@@ -188,6 +204,10 @@ def test_permanent_parse_failure_records_useful_error_without_retry(
         assert job is not None
         assert job.failure_code == "permanent_failure"
         assert job.last_error == "corrupted PDF structure"
+        document = session.get(Document, job.document_id)
+        version = session.get(DocumentVersion, job.document_version_id)
+        assert document is not None and document.status is DocumentStatus.FAILED
+        assert version is not None and version.upload_status is UploadStatus.FAILED
 
 
 def test_active_cancellation_stops_before_next_stage(database_engine: Engine) -> None:

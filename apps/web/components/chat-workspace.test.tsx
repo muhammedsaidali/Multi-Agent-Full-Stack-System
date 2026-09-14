@@ -148,6 +148,7 @@ describe("ChatWorkspace", () => {
 
     expect(await screen.findByText("Ask the first grounded question.")).toBeVisible();
     await user.type(screen.getByLabelText("Message"), "What changed?");
+    await user.selectOptions(screen.getByLabelText("Model provider"), "groq");
     await user.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
@@ -156,6 +157,7 @@ describe("ChatWorkspace", () => {
           content: "What changed?",
           conversationId: "conversation-1",
           documentIds: ["document-1"],
+          modelProvider: "groq",
           workspaceId: "workspace-1",
         }),
       );

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from enum import StrEnum
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -84,6 +84,7 @@ class AgentGraphRequest(BaseModel):
     conversation_id: UUID
     source_message_id: UUID
     query: GraphText
+    model_provider: Literal["ollama", "groq"] = "ollama"
     authorization: AgentGraphAuthorization
 
 

@@ -36,6 +36,12 @@ class _ProcessingState:
     assets: tuple[PreparedAsset, ...] | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class _LoadedSource:
+    request: DocumentParseRequest
+    media_type: str
+
+
 class DocumentProcessingStageHandlers:
     """Coordinate restart-safe Phase 06 work across durable worker stages."""
 
@@ -64,10 +70,22 @@ class DocumentProcessingStageHandlers:
         }
 
     def parse(self, context: StageContext) -> None:
-        request = self._load_request(context)
-        parsed = self._parser.parse(request)
+        source = self._load_source(context)
+        if source.media_type.startswith("image/"):
+            parsed = ParsedDocument(
+                workspace_id=context.workspace_id,
+                document_id=context.document_id,
+                document_version_id=context.document_version_id,
+                parser_version="image-source-v1",
+                pages=(),
+            )
+        else:
+            parsed = self._parser.parse(source.request)
         with self._lock:
-            self._states[context.job_id] = _ProcessingState(request=request, parsed=parsed)
+            self._states[context.job_id] = _ProcessingState(
+                request=source.request,
+                parsed=parsed,
+            )
 
     def extract(self, context: StageContext) -> None:
         state = self._get_or_parse(context)
@@ -107,7 +125,7 @@ class DocumentProcessingStageHandlers:
                 state = self._states[context.job_id]
         return state
 
-    def _load_request(self, context: StageContext) -> DocumentParseRequest:
+    def _load_source(self, context: StageContext) -> _LoadedSource:
         with session_scope(self._session_factory) as session:
             version = session.scalar(
                 select(DocumentVersion).where(
@@ -119,6 +137,7 @@ class DocumentProcessingStageHandlers:
             if version is None or not version.object_key:
                 raise PermanentIngestionError("uploaded document version was not found")
             object_key = version.object_key
+            media_type = version.media_type or "application/octet-stream"
         try:
             content = self._storage.download(object_key)
         except ObjectNotFoundError as error:
@@ -127,9 +146,12 @@ class DocumentProcessingStageHandlers:
             raise SourceStorageError(
                 "uploaded document source is temporarily unavailable"
             ) from error
-        return DocumentParseRequest(
-            workspace_id=context.workspace_id,
-            document_id=context.document_id,
-            document_version_id=context.document_version_id,
-            content=content,
+        return _LoadedSource(
+            request=DocumentParseRequest(
+                workspace_id=context.workspace_id,
+                document_id=context.document_id,
+                document_version_id=context.document_version_id,
+                content=content,
+            ),
+            media_type=media_type,
         )

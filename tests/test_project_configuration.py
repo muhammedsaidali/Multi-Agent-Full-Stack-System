@@ -46,10 +46,13 @@ class ProjectConfigurationTests(unittest.TestCase):
         compose = (ROOT / "infrastructure" / "compose.yaml").read_text(encoding="utf-8")
 
         self.assertTrue(any(value.startswith("minio") for value in dependencies))
-        self.assertIn("minio/minio:RELEASE.2025-09-07T16-13-09Z", compose)
+        self.assertIn(
+            "quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z",
+            compose,
+        )
         self.assertIn("${STORAGE_ACCESS_KEY:?", compose)
         self.assertIn("${STORAGE_SECRET_KEY:?", compose)
-        self.assertIn('"127.0.0.1:9000:9000"', compose)
+        self.assertIn('"127.0.0.1:${MINIO_API_HOST_PORT:-9000}:9000"', compose)
 
     def test_frontend_scripts_are_registered(self) -> None:
         package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))

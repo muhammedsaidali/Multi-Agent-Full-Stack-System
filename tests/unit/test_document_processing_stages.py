@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from sqlite3 import Connection as SQLiteConnection
 
 import pytest
+from PIL import Image
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
@@ -75,6 +76,12 @@ def make_pdf() -> bytes:
             table,
         ]
     )
+    return output.getvalue()
+
+
+def make_png() -> bytes:
+    output = io.BytesIO()
+    Image.new("RGB", (32, 32), "blue").save(output, format="PNG")
     return output.getvalue()
 
 
@@ -196,3 +203,45 @@ def test_missing_uploaded_source_becomes_controlled_permanent_failure(
         assert job is not None
         assert job.failure_code == "permanent_failure"
         assert job.last_error == "uploaded document source was not found"
+
+
+def test_uploaded_image_skips_pdf_only_processing_stages(database_engine: Engine) -> None:
+    factory = create_session_factory(database_engine)
+    storage = InMemoryObjectStorage(bucket="tests", signing_key=b"test")
+    queue = InMemoryJobQueue()
+    with session_scope(factory) as session:
+        user = UserRepository(session).create(email="image@example.com", display_name="Image")
+        workspace = WorkspaceRepository(session).create_with_owner(
+            owner_user_id=user.id,
+            name="Images",
+        )
+        uploaded = UploadService(session, storage, max_bytes=100_000).upload_document(
+            workspace_id=workspace.id,
+            user_id=user.id,
+            title="Image source",
+            original_filename="source.png",
+            declared_content_type="image/png",
+            data=make_png(),
+        )
+    submitted = IngestionJobService(factory, queue, max_retries=2).submit(
+        workspace_id=workspace.id,
+        document_version_id=uploaded.version.id,
+        requested_by_user_id=user.id,
+    )
+
+    outcome = IngestionPipeline(
+        factory,
+        make_handlers(database_engine, storage).as_mapping(),
+    ).run(submitted.job_id)
+
+    assert outcome.status is IngestionJobStatus.COMPLETED
+    assert_document_counts_are_empty(database_engine)
+
+
+def assert_document_counts_are_empty(engine: Engine) -> None:
+    factory = create_session_factory(engine)
+    with session_scope(factory) as session:
+        assert session.scalar(select(func.count()).select_from(DocumentPage)) == 0
+        assert session.scalar(select(func.count()).select_from(DocumentParentChunk)) == 0
+        assert session.scalar(select(func.count()).select_from(DocumentChildChunk)) == 0
+        assert session.scalar(select(func.count()).select_from(Asset)) == 0

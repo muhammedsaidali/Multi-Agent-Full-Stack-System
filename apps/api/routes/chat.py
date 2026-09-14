@@ -59,6 +59,7 @@ class ChatStreamRequest(BaseModel):
     content: ChatText
     document_ids: tuple[UUID, ...] = ()
     web_research_enabled: bool = False
+    model_provider: Literal["ollama", "groq"] = "ollama"
 
     @model_validator(mode="after")
     def require_unique_documents(self) -> ChatStreamRequest:
@@ -163,6 +164,7 @@ def stream_chat(
         conversation_id=payload.conversation_id,
         source_message_id=source.id,
         query=payload.content,
+        model_provider=payload.model_provider,
         authorization=AgentGraphAuthorization(
             user_id=user.id,
             workspace_id=payload.workspace_id,
@@ -332,7 +334,7 @@ async def _stream_graph_events(
                 conversation_id=graph_request.conversation_id,
                 role=MessageRole.ASSISTANT,
                 content=result.answer,
-                model_name=None,
+                model_name=graph_request.model_provider,
             )
         yield _sse(
             sequence,
