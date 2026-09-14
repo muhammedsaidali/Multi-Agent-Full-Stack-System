@@ -32,8 +32,9 @@ def test_web_image_uses_reviewed_next_standalone_output() -> None:
 def test_compose_declares_migration_api_web_and_qdrant_services() -> None:
     compose = COMPOSE.read_text(encoding="utf-8")
 
-    for service in ("migrate:", "api:", "web:", "qdrant:"):
+    for service in ("migrate:", "storage-init:", "api:", "web:", "qdrant:"):
         assert f"  {service}" in compose
+    assert 'command: ["python", "-m", "apps.api.storage_init"]' in compose
     assert "condition: service_completed_successfully" in compose
     assert "qdrant-data:/qdrant/storage" in compose
     assert "127.0.0.1:${WEB_HOST_PORT:-8080}:3000" in compose

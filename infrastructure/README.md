@@ -27,7 +27,8 @@ docker compose --env-file .env -f infrastructure/compose.yaml ps
 
 The web application is available only on `http://127.0.0.1:8080`; FastAPI is available on
 `http://127.0.0.1:8000`. PostgreSQL, Redis, MinIO, and Qdrant also bind only to loopback for local
-inspection. The migration container must finish successfully before API and worker startup.
+inspection. The migration and object-storage initialization containers must finish successfully
+before API and worker startup.
 If a default host port is already reserved, change its corresponding `*_HOST_PORT` value in `.env`;
 container-to-container ports remain unchanged.
 
