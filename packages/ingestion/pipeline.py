@@ -140,7 +140,9 @@ class IngestionPipeline:
                 return _outcome(job), None
             job.attempt_count += 1
             job.status = IngestionJobStatus.RUNNING
-            self._set_document_status(session, job, DocumentStatus.PROCESSING, UploadStatus.PROCESSING)
+            self._set_document_status(
+                session, job, DocumentStatus.PROCESSING, UploadStatus.PROCESSING
+            )
             job.started_at = job.started_at or self._clock()
             job.heartbeat_at = self._clock()
             job.failure_code = None

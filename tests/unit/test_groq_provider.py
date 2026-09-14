@@ -71,9 +71,9 @@ def test_structured_completion_sends_schema_and_validates_response() -> None:
         transport=httpx.MockTransport(respond),
     )
 
-    assert GroqProvider(settings(), client=client).generate_structured("Question", Answer) == Answer(
-        text="Grounded"
-    )
+    assert GroqProvider(settings(), client=client).generate_structured(
+        "Question", Answer
+    ) == Answer(text="Grounded")
 
 
 def test_missing_api_key_is_a_controlled_configuration_error() -> None:

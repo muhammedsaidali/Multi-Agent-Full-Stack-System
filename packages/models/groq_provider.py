@@ -87,7 +87,10 @@ class GroqProvider:
             except httpx.HTTPStatusError as error:
                 if error.response.status_code == 404:
                     raise ModelUnavailableError((self._settings.groq_text_model,)) from error
-                retryable = error.response.status_code in {408, 409, 425, 429} or error.response.status_code >= 500
+                retryable = (
+                    error.response.status_code in {408, 409, 425, 429}
+                    or error.response.status_code >= 500
+                )
                 if not retryable or attempt == attempts:
                     raise ModelResponseError(
                         f"Groq {operation} failed with status {error.response.status_code}"
