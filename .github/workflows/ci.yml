@@ -200,11 +200,17 @@ jobs:
         run: |
           npm ci
           npm audit --audit-level=high
-      - name: Build worker image as a non-root runtime
-        run: docker build --tag phase14-worker --file infrastructure/docker/worker.Dockerfile .
+      - name: Build deployment images as non-root runtimes
+        run: |
+          docker build --tag phase16-api --file infrastructure/docker/api.Dockerfile .
+          docker build --tag phase16-worker --file infrastructure/docker/worker.Dockerfile .
+          docker build --tag phase16-web --file infrastructure/docker/web.Dockerfile .
+          test "$(docker image inspect --format '{{.Config.User}}' phase16-api)" = "application"
+          test "$(docker image inspect --format '{{.Config.User}}' phase16-worker)" = "application"
+          test "$(docker image inspect --format '{{.Config.User}}' phase16-web)" = "application"
       - name: Scan worker image for critical vulnerabilities
         run: >-
           docker run --rm
           --volume /var/run/docker.sock:/var/run/docker.sock
           ghcr.io/aquasecurity/trivy:0.74.0@sha256:ee940acbf1f58ebadb42d01434ce4609530bf1b52536afbd1eee66cd7123c5c9
-          image --exit-code 1 --severity CRITICAL phase14-worker
+          image --exit-code 1 --severity CRITICAL phase16-worker

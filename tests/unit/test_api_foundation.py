@@ -118,3 +118,13 @@ def test_application_factory_exposes_accurate_openapi_metadata() -> None:
     assert operation["responses"]["200"]["content"]["application/json"]["schema"] == {
         "$ref": "#/components/schemas/ProbeResponse"
     }
+
+
+def test_liveness_probe_is_stable_and_excluded_from_public_schema() -> None:
+    client = _client()
+
+    response = client.get("/health/live")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy"}
+    assert "/health/live" not in client.get("/openapi.json").json()["paths"]

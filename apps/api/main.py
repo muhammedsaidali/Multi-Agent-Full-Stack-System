@@ -1,6 +1,6 @@
 """FastAPI application factory with versioned routes and stable error contracts."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from apps.api.errors import register_exception_handlers
@@ -47,6 +47,17 @@ def create_application(
         )
     application.add_middleware(SecurityHeadersMiddleware)
     register_exception_handlers(application)
+
+    @application.get(
+        "/health/live",
+        include_in_schema=False,
+        status_code=status.HTTP_200_OK,
+    )
+    def liveness() -> dict[str, str]:
+        """Confirm that the API process can accept HTTP requests."""
+
+        return {"status": "healthy"}
+
     application.include_router(api_router)
     return application
 
