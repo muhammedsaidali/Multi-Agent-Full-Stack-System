@@ -1,6 +1,6 @@
 # Phase 16 - Containerization and Deployment
 
-Status: `Not started`  
+Status: `In progress`  
 Branch: `phase-16/deployment`  
 Depends on: Phase 15 complete
 
