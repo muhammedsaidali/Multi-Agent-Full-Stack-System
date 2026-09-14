@@ -7,7 +7,17 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from packages.domain import IngestionJob, IngestionJobStatus, IngestionStage
+from sqlalchemy.orm import Session
+
+from packages.domain import (
+    Document,
+    DocumentStatus,
+    DocumentVersion,
+    IngestionJob,
+    IngestionJobStatus,
+    IngestionStage,
+    UploadStatus,
+)
 from packages.ingestion.errors import PermanentIngestionError, TransientIngestionError
 from packages.storage import SessionFactory, session_scope
 
@@ -120,10 +130,17 @@ class IngestionPipeline:
                 job.last_error = "retry limit exhausted"
                 job.completed_at = now
                 job.heartbeat_at = now
+                self._set_document_status(
+                    session,
+                    job,
+                    DocumentStatus.FAILED,
+                    UploadStatus.FAILED,
+                )
                 session.flush()
                 return _outcome(job), None
             job.attempt_count += 1
             job.status = IngestionJobStatus.RUNNING
+            self._set_document_status(session, job, DocumentStatus.PROCESSING, UploadStatus.PROCESSING)
             job.started_at = job.started_at or self._clock()
             job.heartbeat_at = self._clock()
             job.failure_code = None
@@ -170,6 +187,12 @@ class IngestionPipeline:
                 job.stage = IngestionStage.FAILED
                 job.failure_code = "retry_exhausted"
                 job.completed_at = self._clock()
+                self._set_document_status(
+                    session,
+                    job,
+                    DocumentStatus.FAILED,
+                    UploadStatus.FAILED,
+                )
             else:
                 job.status = IngestionJobStatus.QUEUED
                 job.failure_code = "transient_failure"
@@ -190,6 +213,7 @@ class IngestionPipeline:
             job.last_error = message
             job.completed_at = now
             job.heartbeat_at = now
+            self._set_document_status(session, job, DocumentStatus.FAILED, UploadStatus.FAILED)
             session.flush()
             return _outcome(job)
 
@@ -208,8 +232,23 @@ class IngestionPipeline:
             job.last_error = None
             job.completed_at = now
             job.heartbeat_at = now
+            self._set_document_status(session, job, DocumentStatus.READY, UploadStatus.READY)
             session.flush()
             return _outcome(job)
+
+    @staticmethod
+    def _set_document_status(
+        session: Session,
+        job: IngestionJob,
+        document_status: DocumentStatus,
+        upload_status: UploadStatus,
+    ) -> None:
+        document = session.get(Document, job.document_id)
+        version = session.get(DocumentVersion, job.document_version_id)
+        if document is not None:
+            document.status = document_status
+        if version is not None:
+            version.upload_status = upload_status
 
     def _read_outcome(self, job_id: UUID) -> IngestionOutcome:
         with session_scope(self._session_factory) as session:
