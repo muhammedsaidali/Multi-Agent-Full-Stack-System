@@ -332,7 +332,20 @@ class AgentGraphNodes:
     ) -> AgentGraphState:
         plan = state["plan"]
         authorization = state["request"].authorization
-        active = agent_kind in plan.agents
+        permitted = tuple(UUID(item) for item in state.get("permitted_document_ids", ()))
+        # A selected source is an explicit user request for grounded retrieval. The
+        # supervisor may propose only web research, which policy can disable, so do
+        # not allow that proposal to bypass the selected-document boundary entirely.
+        has_local_research_route = any(
+            kind in plan.agents for kind in (AgentKind.DOCUMENT, AgentKind.MULTIMODAL)
+        )
+        fallback_to_document_research = (
+            agent_kind is AgentKind.DOCUMENT
+            and bool(permitted)
+            and not has_local_research_route
+            and not (AgentKind.WEB in plan.agents and authorization.web_research_enabled)
+        )
+        active = agent_kind in plan.agents or fallback_to_document_research
         if agent_kind is AgentKind.WEB and not authorization.web_research_enabled:
             active = False
         if not active:
@@ -349,7 +362,6 @@ class AgentGraphNodes:
             }
         self._require_tool_budget(state, 1)
         attempt = state.get("retrieval_attempts", 0) + 1
-        permitted = tuple(UUID(item) for item in state.get("permitted_document_ids", ()))
         try:
             if agent_kind is AgentKind.WEB:
                 proposed = self._dependencies.web_research.research(plan.subqueries)
