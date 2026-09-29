@@ -13,7 +13,7 @@ from packages.config import MultimodalProcessingSettings
 from packages.domain import VisualAssetType, VisualProcessingStatus
 from packages.ingestion.errors import InvalidImageError, VisionProviderError
 from packages.ingestion.parsers import OcrEngine, normalize_text
-from packages.models import ModelGateway, ModelGatewayError, ModelResponseError
+from packages.models import ModelGateway, ModelGatewayError, ModelResponseError, ModelTimeoutError
 
 SUPPORTED_MEDIA_TYPES = {"image/png": "PNG", "image/jpeg": "JPEG"}
 OCR_VISUAL_TYPES = frozenset(
@@ -124,16 +124,23 @@ class MultimodalImageProcessor:
                 VisionAnalysis,
                 media_type=media_type,
             )
-        except ModelResponseError as error:
+        except (ModelResponseError, ModelTimeoutError) as error:
             if visual_type is not VisualAssetType.PDF_IMAGE:
                 raise VisionProviderError("vision provider failed") from error
+            timed_out = isinstance(error, ModelTimeoutError)
             return PreparedVisual(
                 **common,
                 vision_description=None,
-                structured_output={"quality_reason": "invalid_vision_output"},
+                structured_output={
+                    "quality_reason": "vision_timeout" if timed_out else "invalid_vision_output"
+                },
                 confidence=0.0,
                 status=VisualProcessingStatus.UNREADABLE,
-                failure_reason="vision provider returned invalid structured output",
+                failure_reason=(
+                    "vision provider timed out"
+                    if timed_out
+                    else "vision provider returned invalid structured output"
+                ),
             )
         except ModelGatewayError as error:
             raise VisionProviderError("vision provider failed") from error

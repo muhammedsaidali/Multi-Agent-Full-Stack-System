@@ -14,7 +14,7 @@ from packages.config import MultimodalProcessingSettings
 from packages.domain import VisualAssetType, VisualProcessingStatus
 from packages.ingestion import InvalidImageError, MultimodalImageProcessor, VisionAnalysis
 from packages.ingestion.errors import VisionProviderError
-from packages.models import ModelResponseError
+from packages.models import ModelResponseError, ModelTimeoutError
 
 StructuredResultT = TypeVar("StructuredResultT", bound=BaseModel)
 
@@ -215,8 +215,10 @@ def test_image_pixel_limit_is_enforced_before_full_decode() -> None:
 
 
 @pytest.mark.parametrize("visual_type", [VisualAssetType.PDF_IMAGE, VisualAssetType.PHOTOGRAPH])
+@pytest.mark.parametrize("provider_error", [ModelResponseError, ModelTimeoutError])
 def test_invalid_vision_output_does_not_block_pdf_text_processing(
     visual_type: VisualAssetType,
+    provider_error: type[ModelResponseError] | type[ModelTimeoutError],
 ) -> None:
     class InvalidOutputGateway(RecordingGateway):
         def analyze_image_structured(
@@ -227,7 +229,9 @@ def test_invalid_vision_output_does_not_block_pdf_text_processing(
             *,
             media_type: str = "image/png",
         ) -> StructuredResultT:
-            raise ModelResponseError("invalid structured output")
+            if provider_error is ModelTimeoutError:
+                raise ModelTimeoutError("structured image analysis", attempts=3)
+            raise ModelResponseError("vision enrichment unavailable")
 
     processor = MultimodalImageProcessor(
         InvalidOutputGateway(_analysis()), RecordingOcr("Extracted page text"), _settings()
@@ -241,3 +245,8 @@ def test_invalid_vision_output_does_not_block_pdf_text_processing(
     assert result.ocr_text == "Extracted page text"
     assert result.vision_description is None
     assert result.confidence == 0.0
+    assert result.structured_output == {
+        "quality_reason": (
+            "vision_timeout" if provider_error is ModelTimeoutError else "invalid_vision_output"
+        )
+    }
