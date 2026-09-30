@@ -78,20 +78,28 @@ jobs:
           sudo timeout 180 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
           sudo timeout 180 apt-get install --yes --no-install-recommends tesseract-ocr
           tesseract --version
-      - name: Start pinned MinIO service
+      - name: Set up Go for patched MinIO
+        uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c # v6.1.0
+        with:
+          go-version: "1.24.8"
+          cache: false
+      - name: Build and start patched MinIO from official source
         run: |
-          docker run --detach --name phase04-minio \
-            --publish 9000:9000 \
-            --env MINIO_ROOT_USER="$STORAGE_ACCESS_KEY" \
-            --env MINIO_ROOT_PASSWORD="$STORAGE_SECRET_KEY" \
-            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+          mkdir -p "$RUNNER_TEMP/minio-bin" "$RUNNER_TEMP/minio-data"
+          timeout 900s env GOBIN="$RUNNER_TEMP/minio-bin" GOMAXPROCS=2 \
+            go install github.com/minio/minio@RELEASE.2025-10-15T17-29-55Z
+          MINIO_ROOT_USER="$STORAGE_ACCESS_KEY" \
+            MINIO_ROOT_PASSWORD="$STORAGE_SECRET_KEY" \
+            "$RUNNER_TEMP/minio-bin/minio" server --address 127.0.0.1:9000 \
+            "$RUNNER_TEMP/minio-data" >"$RUNNER_TEMP/minio.log" 2>&1 &
+          echo $! >"$RUNNER_TEMP/minio.pid"
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:9000/minio/health/live; then
               exit 0
             fi
             sleep 1
           done
-          docker logs phase04-minio
+          tail -40 "$RUNNER_TEMP/minio.log"
           exit 1
       - name: Start pinned Qdrant service
         run: |
@@ -126,7 +134,11 @@ jobs:
         run: python -m pytest tests/integration/test_qdrant_retrieval_acceptance.py -v
       - name: Stop MinIO and Qdrant services
         if: always()
-        run: docker rm --force phase04-minio phase08-qdrant || true
+        run: |
+          if [ -f "$RUNNER_TEMP/minio.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/minio.pid")" || true
+          fi
+          docker rm --force phase08-qdrant || true
 
   python:
     name: Python ${{ matrix.python-version }}
