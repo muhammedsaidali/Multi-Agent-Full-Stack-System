@@ -281,11 +281,18 @@ class AgentGraphNodes:
 
     def insufficient_evidence(self, state: AgentGraphState) -> AgentGraphState:
         self._require_execution_time(state)
+        rate_limited = any(
+            (item.error or "").startswith("ModelRateLimitError:")
+            for item in state.get("research_results", ())
+        )
+        answer = (
+            "The cloud model is rate-limited, so document research could not finish. "
+            "Please retry later."
+            if rate_limited
+            else "The permitted sources do not contain enough evidence to answer this question."
+        )
         return {
-            "result": self._insufficient_result(
-                state,
-                "The permitted sources do not contain enough evidence to answer this question.",
-            ),
+            "result": self._insufficient_result(state, answer),
             "trajectory": (self._event(state, 150, "insufficient_evidence"),),
         }
 
@@ -307,6 +314,11 @@ class AgentGraphNodes:
     def route_after_grade(self, state: AgentGraphState) -> str:
         if state.get("evidence_sufficient", False):
             return "synthesis"
+        if any(
+            (item.error or "").startswith("ModelRateLimitError:")
+            for item in state.get("research_results", ())
+        ):
+            return "insufficient"
         if state.get("retrieval_attempts", 0) < self._settings.agent_graph_max_retrieval_attempts:
             return "retry"
         return "insufficient"

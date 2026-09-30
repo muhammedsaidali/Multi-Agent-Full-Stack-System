@@ -208,6 +208,18 @@ def test_synthesis_rate_limit_is_not_reported_as_missing_document_evidence() -> 
     )
 
 
+def test_research_rate_limit_stops_without_false_missing_evidence_message() -> None:
+    harness = _harness((AgentKind.DOCUMENT,))
+    harness.document.error = ModelRateLimitError(120)
+
+    result = harness.graph.invoke(_request())
+
+    assert result is not None
+    assert result.outcome is AgentGraphOutcome.INSUFFICIENT_EVIDENCE
+    assert "rate-limited" in result.answer
+    assert len(harness.document.calls) == 1
+
+
 def test_visual_route_invokes_multimodal_agent() -> None:
     harness = _harness((AgentKind.MULTIMODAL,))
 
