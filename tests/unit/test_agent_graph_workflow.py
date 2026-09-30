@@ -30,6 +30,7 @@ from packages.agent_graph import (
 )
 from packages.agent_graph.nodes import AgentGraphNodes
 from packages.config import AgentGraphSettings
+from packages.models import ModelRateLimitError
 from packages.observability import InMemorySpanSink, Tracer
 
 
@@ -92,6 +93,7 @@ class FakeWebResearch:
 class FakeSynthesis:
     drafts: deque[SynthesisDraft] = field(default_factory=deque)
     calls: int = 0
+    error: Exception | None = None
 
     def synthesize(
         self,
@@ -103,6 +105,8 @@ class FakeSynthesis:
     ) -> SynthesisDraft:
         assert query
         self.calls += 1
+        if self.error is not None:
+            raise self.error
         if self.drafts:
             return self.drafts.popleft()
         return SynthesisDraft(
@@ -189,6 +193,33 @@ def test_direct_factual_route_skips_unnecessary_agents() -> None:
     assert not harness.web.calls
 
 
+def test_synthesis_rate_limit_is_not_reported_as_missing_document_evidence() -> None:
+    harness = _harness((AgentKind.DOCUMENT,))
+    harness.synthesis.error = ModelRateLimitError(120)
+
+    result = harness.graph.invoke(_request())
+
+    assert result is not None
+    assert result.outcome is AgentGraphOutcome.INSUFFICIENT_EVIDENCE
+    assert "rate-limited" in result.answer
+    assert any(
+        step.node == "synthesis" and step.detail == "ModelRateLimitError"
+        for step in result.trajectory
+    )
+
+
+def test_research_rate_limit_stops_without_false_missing_evidence_message() -> None:
+    harness = _harness((AgentKind.DOCUMENT,))
+    harness.document.error = ModelRateLimitError(120)
+
+    result = harness.graph.invoke(_request())
+
+    assert result is not None
+    assert result.outcome is AgentGraphOutcome.INSUFFICIENT_EVIDENCE
+    assert "rate-limited" in result.answer
+    assert len(harness.document.calls) == 1
+
+
 def test_visual_route_invokes_multimodal_agent() -> None:
     harness = _harness((AgentKind.MULTIMODAL,))
 
@@ -220,11 +251,29 @@ def test_document_only_question_never_invokes_web() -> None:
     assert not harness.web.calls
 
 
+def test_selected_documents_force_document_research_when_plan_only_selects_web() -> None:
+    """A disabled web route must not bypass the user's selected sources."""
+
+    harness = _harness((AgentKind.WEB,))
+
+    result = harness.graph.invoke(_request(web_enabled=False))
+
+    assert result is not None and result.outcome is AgentGraphOutcome.ANSWERED
+    assert len(harness.document.calls) == 1
+    assert not harness.web.calls
+
+
 def test_web_agent_runs_only_when_policy_allows_it() -> None:
     denied = _harness((AgentKind.WEB,))
     allowed = _harness((AgentKind.WEB,))
 
-    denied_result = denied.graph.invoke(_request(web_enabled=False))
+    denied_result = denied.graph.invoke(
+        _request(
+            web_enabled=False,
+            authorized_document_ids=(),
+            requested_document_ids=(),
+        )
+    )
     allowed_result = allowed.graph.invoke(_request(web_enabled=True))
 
     assert denied_result is not None
@@ -495,11 +544,13 @@ DEFAULT_WORKSPACE_ID = uuid4()
 def _request(
     *,
     document_id: UUID = DEFAULT_DOCUMENT_ID,
+    authorized_document_ids: tuple[UUID, ...] | None = None,
     requested_document_ids: tuple[UUID, ...] | None = None,
     web_enabled: bool = False,
     workspace_id: UUID = DEFAULT_WORKSPACE_ID,
 ) -> AgentGraphRequest:
     requested = (document_id,) if requested_document_ids is None else requested_document_ids
+    authorized = (document_id,) if authorized_document_ids is None else authorized_document_ids
     return AgentGraphRequest(
         run_id=uuid4(),
         conversation_id=uuid4(),
@@ -508,7 +559,7 @@ def _request(
         authorization=AgentGraphAuthorization(
             user_id=uuid4(),
             workspace_id=workspace_id,
-            authorized_document_ids=(document_id,),
+            authorized_document_ids=authorized,
             requested_document_ids=requested,
             web_research_enabled=web_enabled,
         ),

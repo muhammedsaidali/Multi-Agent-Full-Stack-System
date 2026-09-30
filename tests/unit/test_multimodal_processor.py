@@ -13,6 +13,8 @@ from pydantic import BaseModel
 from packages.config import MultimodalProcessingSettings
 from packages.domain import VisualAssetType, VisualProcessingStatus
 from packages.ingestion import InvalidImageError, MultimodalImageProcessor, VisionAnalysis
+from packages.ingestion.errors import VisionProviderError
+from packages.models import ModelResponseError, ModelTimeoutError
 
 StructuredResultT = TypeVar("StructuredResultT", bound=BaseModel)
 
@@ -210,3 +212,41 @@ def test_image_pixel_limit_is_enforced_before_full_decode() -> None:
             media_type="image/png",
             visual_type=VisualAssetType.PHOTOGRAPH,
         )
+
+
+@pytest.mark.parametrize("visual_type", [VisualAssetType.PDF_IMAGE, VisualAssetType.PHOTOGRAPH])
+@pytest.mark.parametrize("provider_error", [ModelResponseError, ModelTimeoutError])
+def test_invalid_vision_output_does_not_block_pdf_text_processing(
+    visual_type: VisualAssetType,
+    provider_error: type[ModelResponseError] | type[ModelTimeoutError],
+) -> None:
+    class InvalidOutputGateway(RecordingGateway):
+        def analyze_image_structured(
+            self,
+            prompt: str,
+            image: bytes,
+            schema: type[StructuredResultT],
+            *,
+            media_type: str = "image/png",
+        ) -> StructuredResultT:
+            if provider_error is ModelTimeoutError:
+                raise ModelTimeoutError("structured image analysis", attempts=3)
+            raise ModelResponseError("vision enrichment unavailable")
+
+    processor = MultimodalImageProcessor(
+        InvalidOutputGateway(_analysis()), RecordingOcr("Extracted page text"), _settings()
+    )
+    if visual_type is VisualAssetType.PHOTOGRAPH:
+        with pytest.raises(VisionProviderError):
+            processor.process(_image_bytes(), media_type="image/png", visual_type=visual_type)
+        return
+    result = processor.process(_image_bytes(), media_type="image/png", visual_type=visual_type)
+    assert result.status is VisualProcessingStatus.UNREADABLE
+    assert result.ocr_text == "Extracted page text"
+    assert result.vision_description is None
+    assert result.confidence == 0.0
+    assert result.structured_output == {
+        "quality_reason": (
+            "vision_timeout" if provider_error is ModelTimeoutError else "invalid_vision_output"
+        )
+    }

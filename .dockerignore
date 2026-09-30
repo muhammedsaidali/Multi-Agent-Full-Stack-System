@@ -9,4 +9,11 @@ baseline
 node_modules
 tests
 *.log
-
+.cache
+.pytest-temp
+**/.next
+**/__pycache__
+test-results
+.env
+.env.*
+!.env.example

@@ -25,6 +25,7 @@ from packages.agent_graph.security import (
 )
 from packages.agent_graph.state import AgentGraphState
 from packages.config import AgentGraphSettings
+from packages.models import ModelRateLimitError
 
 
 class AgentGraphExecutionError(RuntimeError):
@@ -174,7 +175,13 @@ class AgentGraphNodes:
                 feedback=feedback,
             )
         except Exception as error:
-            result = self._insufficient_result(state, "Answer synthesis failed safely.")
+            message = (
+                "The selected sources were found, but the cloud model is rate-limited. "
+                "Please retry later."
+                if isinstance(error, ModelRateLimitError)
+                else "Answer synthesis failed safely."
+            )
+            result = self._insufficient_result(state, message)
             return {
                 "result": result,
                 "tool_calls": 1,
@@ -274,11 +281,18 @@ class AgentGraphNodes:
 
     def insufficient_evidence(self, state: AgentGraphState) -> AgentGraphState:
         self._require_execution_time(state)
+        rate_limited = any(
+            (item.error or "").startswith("ModelRateLimitError:")
+            for item in state.get("research_results", ())
+        )
+        answer = (
+            "The cloud model is rate-limited, so document research could not finish. "
+            "Please retry later."
+            if rate_limited
+            else "The permitted sources do not contain enough evidence to answer this question."
+        )
         return {
-            "result": self._insufficient_result(
-                state,
-                "The permitted sources do not contain enough evidence to answer this question.",
-            ),
+            "result": self._insufficient_result(state, answer),
             "trajectory": (self._event(state, 150, "insufficient_evidence"),),
         }
 
@@ -300,6 +314,11 @@ class AgentGraphNodes:
     def route_after_grade(self, state: AgentGraphState) -> str:
         if state.get("evidence_sufficient", False):
             return "synthesis"
+        if any(
+            (item.error or "").startswith("ModelRateLimitError:")
+            for item in state.get("research_results", ())
+        ):
+            return "insufficient"
         if state.get("retrieval_attempts", 0) < self._settings.agent_graph_max_retrieval_attempts:
             return "retry"
         return "insufficient"
@@ -332,7 +351,20 @@ class AgentGraphNodes:
     ) -> AgentGraphState:
         plan = state["plan"]
         authorization = state["request"].authorization
-        active = agent_kind in plan.agents
+        permitted = tuple(UUID(item) for item in state.get("permitted_document_ids", ()))
+        # A selected source is an explicit user request for grounded retrieval. The
+        # supervisor may propose only web research, which policy can disable, so do
+        # not allow that proposal to bypass the selected-document boundary entirely.
+        has_local_research_route = any(
+            kind in plan.agents for kind in (AgentKind.DOCUMENT, AgentKind.MULTIMODAL)
+        )
+        fallback_to_document_research = (
+            agent_kind is AgentKind.DOCUMENT
+            and bool(permitted)
+            and not has_local_research_route
+            and not (AgentKind.WEB in plan.agents and authorization.web_research_enabled)
+        )
+        active = agent_kind in plan.agents or fallback_to_document_research
         if agent_kind is AgentKind.WEB and not authorization.web_research_enabled:
             active = False
         if not active:
@@ -349,7 +381,6 @@ class AgentGraphNodes:
             }
         self._require_tool_budget(state, 1)
         attempt = state.get("retrieval_attempts", 0) + 1
-        permitted = tuple(UUID(item) for item in state.get("permitted_document_ids", ()))
         try:
             if agent_kind is AgentKind.WEB:
                 proposed = self._dependencies.web_research.research(plan.subqueries)

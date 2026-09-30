@@ -23,8 +23,8 @@ def validate_workflow(text: str) -> None:
     )
     assert "command -v tesseract" in text, "Hosted OCR runtime discovery is required"
     assert "timeout 180 apt-get" in text, "Hosted OCR installation must be time-bounded"
-    assert "minio/minio:RELEASE.2025-09-07T16-13-09Z" in text, (
-        "MinIO CI image must use the reviewed release"
+    assert "go install github.com/minio/minio@RELEASE.2025-10-15T17-29-55Z" in text, (
+        "MinIO CI must build the reviewed patched source release"
     )
     assert "redis:8.2.8-alpine" in text, "Redis CI image must use the reviewed release"
     action_count = len(ANY_ACTION.findall(text))
