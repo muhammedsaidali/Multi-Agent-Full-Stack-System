@@ -25,6 +25,7 @@ from packages.agent_graph.security import (
 )
 from packages.agent_graph.state import AgentGraphState
 from packages.config import AgentGraphSettings
+from packages.models import ModelRateLimitError
 
 
 class AgentGraphExecutionError(RuntimeError):
@@ -174,7 +175,13 @@ class AgentGraphNodes:
                 feedback=feedback,
             )
         except Exception as error:
-            result = self._insufficient_result(state, "Answer synthesis failed safely.")
+            message = (
+                "The selected sources were found, but the cloud model is rate-limited. "
+                "Please retry later."
+                if isinstance(error, ModelRateLimitError)
+                else "Answer synthesis failed safely."
+            )
+            result = self._insufficient_result(state, message)
             return {
                 "result": result,
                 "tool_calls": 1,

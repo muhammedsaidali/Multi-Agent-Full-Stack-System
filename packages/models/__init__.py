@@ -3,6 +3,7 @@
 from packages.models.errors import (
     ModelConnectionError,
     ModelGatewayError,
+    ModelRateLimitError,
     ModelResponseError,
     ModelTimeoutError,
     ModelUnavailableError,
@@ -19,6 +20,7 @@ __all__ = [
     "ModelGatewayError",
     "ModelHealth",
     "ModelProvider",
+    "ModelRateLimitError",
     "ModelResponseError",
     "ModelTimeoutError",
     "ModelUnavailableError",

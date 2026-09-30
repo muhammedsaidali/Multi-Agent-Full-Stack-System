@@ -30,6 +30,7 @@ from packages.agent_graph import (
 )
 from packages.agent_graph.nodes import AgentGraphNodes
 from packages.config import AgentGraphSettings
+from packages.models import ModelRateLimitError
 from packages.observability import InMemorySpanSink, Tracer
 
 
@@ -92,6 +93,7 @@ class FakeWebResearch:
 class FakeSynthesis:
     drafts: deque[SynthesisDraft] = field(default_factory=deque)
     calls: int = 0
+    error: Exception | None = None
 
     def synthesize(
         self,
@@ -103,6 +105,8 @@ class FakeSynthesis:
     ) -> SynthesisDraft:
         assert query
         self.calls += 1
+        if self.error is not None:
+            raise self.error
         if self.drafts:
             return self.drafts.popleft()
         return SynthesisDraft(
@@ -187,6 +191,21 @@ def test_direct_factual_route_skips_unnecessary_agents() -> None:
     assert len(harness.document.calls) == 1
     assert not harness.multimodal.calls
     assert not harness.web.calls
+
+
+def test_synthesis_rate_limit_is_not_reported_as_missing_document_evidence() -> None:
+    harness = _harness((AgentKind.DOCUMENT,))
+    harness.synthesis.error = ModelRateLimitError(120)
+
+    result = harness.graph.invoke(_request())
+
+    assert result is not None
+    assert result.outcome is AgentGraphOutcome.INSUFFICIENT_EVIDENCE
+    assert "rate-limited" in result.answer
+    assert any(
+        step.node == "synthesis" and step.detail == "ModelRateLimitError"
+        for step in result.trajectory
+    )
 
 
 def test_visual_route_invokes_multimodal_agent() -> None:

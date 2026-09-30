@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+import time
 from collections.abc import Callable
 from typing import Any, TypeVar
 
@@ -11,6 +13,7 @@ from pydantic import BaseModel, ValidationError
 from packages.config import Settings
 from packages.models.errors import (
     ModelConnectionError,
+    ModelRateLimitError,
     ModelResponseError,
     ModelTimeoutError,
     ModelUnavailableError,
@@ -87,8 +90,14 @@ class GroqProvider:
             except httpx.HTTPStatusError as error:
                 if error.response.status_code == 404:
                     raise ModelUnavailableError((self._settings.groq_text_model,)) from error
+                if error.response.status_code == 429:
+                    retry_after = _retry_after_seconds(error.response)
+                    if attempt == attempts or (retry_after is not None and retry_after > 30):
+                        raise ModelRateLimitError(retry_after) from error
+                    time.sleep(retry_after if retry_after is not None else min(2**attempt, 8))
+                    continue
                 retryable = (
-                    error.response.status_code in {408, 409, 425, 429}
+                    error.response.status_code in {408, 409, 425}
                     or error.response.status_code >= 500
                 )
                 if not retryable or attempt == attempts:
@@ -190,3 +199,16 @@ class GroqProvider:
     ) -> StructuredResultT:
         del prompt, image, schema, media_type
         raise ModelUnavailableError(("Groq vision",))
+
+
+def _retry_after_seconds(response: httpx.Response) -> float | None:
+    """Accept Groq's documented seconds header, never an unbounded delay."""
+
+    value = response.headers.get("retry-after")
+    if value is None:
+        return None
+    try:
+        seconds = float(value)
+    except ValueError:
+        return None
+    return seconds if math.isfinite(seconds) and seconds >= 0 else None

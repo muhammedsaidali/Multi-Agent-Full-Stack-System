@@ -31,3 +31,11 @@ class ModelTimeoutError(ModelGatewayError):
 
 class ModelResponseError(ModelGatewayError):
     """Raised when a provider response cannot be validated or is empty."""
+
+
+class ModelRateLimitError(ModelGatewayError):
+    """Raised when a provider asks the caller to wait beyond bounded retries."""
+
+    def __init__(self, retry_after_seconds: float | None = None) -> None:
+        self.retry_after_seconds = retry_after_seconds
+        super().__init__("Cloud model rate limit reached; please retry later")

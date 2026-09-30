@@ -7,7 +7,7 @@ import pytest
 from pydantic import BaseModel
 
 from packages.config import Settings
-from packages.models import GroqProvider, ModelConnectionError
+from packages.models import GroqProvider, ModelConnectionError, ModelRateLimitError
 
 
 class Answer(BaseModel):
@@ -82,3 +82,40 @@ def test_missing_api_key_is_a_controlled_configuration_error() -> None:
     assert not provider.check_health().healthy
     with pytest.raises(ModelConnectionError, match="GROQ_API_KEY"):
         provider.generate_text("Question")
+
+
+def test_rate_limit_respects_retry_after_then_recovers(monkeypatch: pytest.MonkeyPatch) -> None:
+    requests = 0
+    delays: list[float] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        nonlocal requests
+        requests += 1
+        if requests == 1:
+            return httpx.Response(429, headers={"retry-after": "2"}, request=request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Recovered"}}]})
+
+    monkeypatch.setattr("packages.models.groq_provider.time.sleep", delays.append)
+    client = httpx.Client(
+        base_url="https://api.groq.com/openai/v1", transport=httpx.MockTransport(respond)
+    )
+    assert GroqProvider(settings(), client=client).generate_text("Question") == "Recovered"
+    assert requests == 2
+    assert delays == [2.0]
+
+
+def test_long_rate_limit_fails_fast_without_consuming_retries() -> None:
+    requests = 0
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        nonlocal requests
+        requests += 1
+        return httpx.Response(429, headers={"retry-after": "120"}, request=request)
+
+    client = httpx.Client(
+        base_url="https://api.groq.com/openai/v1", transport=httpx.MockTransport(respond)
+    )
+    with pytest.raises(ModelRateLimitError) as error:
+        GroqProvider(settings(), client=client).generate_text("Question")
+    assert error.value.retry_after_seconds == 120
+    assert requests == 1
