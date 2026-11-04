@@ -38,7 +38,7 @@ def test_committed_raw_pilot_matches_frozen_cases_and_aggregates() -> None:
         (root / "evaluations/reports/benchmark-v2-text-retrieval-raw-2026-11-04.json")
         .read_text(encoding="utf-8")
     )
-    cases = dataset / "source_cases.jsonl"
+    cases = dataset / "source_cases_pilot_5.jsonl"
     sources = dataset / "sources.json"
     assert report["cases_sha256"] == hashlib.sha256(cases.read_bytes()).hexdigest()
     assert report["sources_manifest_sha256"] == hashlib.sha256(sources.read_bytes()).hexdigest()
@@ -59,3 +59,21 @@ def test_committed_raw_pilot_matches_frozen_cases_and_aggregates() -> None:
         assert aggregate["mean_mrr_at_5"] == round(
             statistics.mean(sample[method]["mrr_at_5"] for sample in samples), 4
         )
+
+
+def test_expanded_retrieval_run_matches_thirteen_source_checked_cases() -> None:
+    root = Path(__file__).resolve().parents[2]
+    cases = root / "evaluations/datasets/benchmark-v2/source_cases.jsonl"
+    artifact = json.loads(
+        (root / "evaluations/reports/benchmark-v2-text-retrieval-13case-2026-11-04.json")
+        .read_text(encoding="utf-8")
+    )
+    labels = [json.loads(line) for line in cases.read_text(encoding="utf-8").splitlines()]
+    assert artifact["cases_sha256"] == hashlib.sha256(cases.read_bytes()).hexdigest()
+    assert len(labels) == len(artifact["samples"]) == 13
+    assert len({label["query_id"] for label in labels}) == len(labels)
+    assert all(label["review_status"] == "source_checked_one_reviewer" for label in labels)
+    assert all(
+        sample["indexed_target_pages"] == sample["labeled_target_pages"]
+        for sample in artifact["samples"]
+    )

@@ -1,6 +1,6 @@
 # Benchmark v2: representative document QA
 
-Status: **three public sources ingested in isolated local pilots; five text and
+Status: **three public sources ingested in isolated local pilots; 13 text and
 two visual source-checked seed cases; no second-reviewer approval or final
 benchmark scores yet**. The
 pilot's live retrieval findings and failure categories are in
@@ -12,13 +12,23 @@ It required manual republishing of one in-flight job; it is not evidence of
 automatic crash recovery for that job or real-document throughput.
 The first production-graph answer case is in
 `evaluations/reports/benchmark-v2-answer-pilot-2026-11-04.json`; Groq was
-rate-limited, so no answer-quality aggregate is available from it. A local
+rate-limited. A later five-case pilot with an updated key produced two expected
+factual answers and three research/provider failures; see the pilot report.
+This is not a held-out answer-quality aggregate. A local
 Qwen diagnostic exposed a reranker failure that previously produced a false
 "missing evidence" message; the before/after artifacts and regression test
 record the corrected user-facing failure message, not a correct answer.
 
 `sources.json` identifies two NIST publications and a USGS poster with their PDF URLs.
-`source_cases.jsonl` holds the first five question/answer/page labels. The
+`source_cases_pilot_5.jsonl` freezes the five labels used by the first pilot
+artifacts; `source_cases.jsonl` adds eight source-checked direct-text cases
+without rewriting those earlier artifact hashes. The
+existing `baseline/questions.jsonl` already contains 50 labeled synthetic
+regression questions across text, images, scanned documents, conflicts,
+refusals, and injection. Reuse those fixtures for functional coverage rather
+than inventing duplicate questions, but do not count them as independently
+reviewed or held-out public-document cases; the two URL questions also need
+separate treatment from uploaded-file retrieval. The
 USGS public-domain water-cycle poster is also listed in `sources.json`, with
 two spatial/directional diagram questions in `visual_cases.jsonl`. These visual
 cases are excluded from the text-only retrieval pilot. The USGS poster ingested

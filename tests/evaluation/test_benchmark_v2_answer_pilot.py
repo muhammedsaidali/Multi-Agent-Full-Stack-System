@@ -7,7 +7,7 @@ from pathlib import Path
 
 def test_single_case_answer_pilot_records_provider_failure() -> None:
     root = Path(__file__).resolve().parents[2]
-    cases = root / "evaluations/datasets/benchmark-v2/source_cases.jsonl"
+    cases = root / "evaluations/datasets/benchmark-v2/source_cases_pilot_5.jsonl"
     artifact = json.loads(
         (root / "evaluations/reports/benchmark-v2-answer-pilot-2026-11-04.json")
         .read_text(encoding="utf-8")

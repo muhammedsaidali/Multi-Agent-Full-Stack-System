@@ -61,6 +61,32 @@ The gold pages for `b2-003` and `b2-005` never entered the reranked top-five
 pool, so reranking could not recover them. This is a five-question,
 single-reviewer exploratory result, not a held-out improvement claim.
 
+## Expanded direct-text labels (13-case retrieval check)
+
+Eight additional direct-answer labels were checked against physical pages of
+the ingested NIST Generative AI Profile, giving **12 direct-text and one
+cross-document question**. The original five cases were frozen in
+`source_cases_pilot_5.jsonl` so their historical artifacts retain the correct
+dataset hash. The expanded labels and raw results are in `source_cases.jsonl`
+and `benchmark-v2-text-retrieval-13case-2026-11-04.json`. All 14 labeled page
+targets across the 13 cases had at least one indexed text point.
+
+| Method | Mean Recall@5 | Mean MRR@5 | Questions |
+| --- | ---: | ---: | ---: |
+| Dense | 0.6154 | 0.4872 | 13 |
+| Hashed-term-frequency sparse | 0.6154 | 0.5000 | 13 |
+| RRF fusion | 0.6923 | 0.5346 | 13 |
+
+Fusion found one additional labeled page in the top five versus dense alone.
+This remains a small, single-reviewer, direct-text-heavy pilot. Groq reranking
+was **not run on these 13 cases** after the provider began rate-limiting the
+full-graph answer pilot; the five-case reranking result above must not be
+compared as if it used the expanded question set.
+The repository also contains 50 older synthetic labels in
+`baseline/questions.jsonl`. They are useful for OCR, visual, conflict,
+refusal, and injection regression checks, but have not yet been run through
+this new isolated pipeline and are not an independent held-out benchmark.
+
 ## Visual pilot (not end-to-end QA)
 
 The normal multimodal worker processed the USGS poster into one `READY` visual
