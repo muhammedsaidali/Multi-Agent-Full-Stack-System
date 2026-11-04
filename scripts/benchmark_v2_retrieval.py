@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import statistics
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
@@ -44,13 +46,14 @@ def main() -> None:
     parser.add_argument("--rerank", action="store_true")
     parser.add_argument("--rerank-provider", choices=("ollama", "groq"), default="ollama")
     parser.add_argument("--rerank-limit", type=int, default=20)
+    parser.add_argument("--output", type=Path, help="create a machine-readable run artifact")
     args = parser.parse_args()
     document_ids = dict(item.split("=", 1) for item in args.document)
+    cases_path = Path("evaluations/datasets/benchmark-v2/source_cases.jsonl")
+    manifest_path = Path("evaluations/datasets/benchmark-v2/sources.json")
     cases = [
         json.loads(line)
-        for line in Path("evaluations/datasets/benchmark-v2/source_cases.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
+        for line in cases_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
     settings = load_retrieval_settings()
@@ -108,6 +111,7 @@ def main() -> None:
         )
         samples: list[dict[str, object]] = []
         scores: dict[str, list[dict[str, float]]] = {"dense": [], "sparse": [], "fused": []}
+        aggregates: list[dict[str, object]] = []
         for case in cases:
             selected = tuple(UUID(document_ids[item]) for item in case["selected_source_ids"])
             scope = RetrievalScope(
@@ -178,37 +182,47 @@ def main() -> None:
             print(json.dumps(result, sort_keys=True), flush=True)
         for method in scores:
             if len(scores[method]) != len(cases):
-                print(
-                    json.dumps(
-                        {
-                            "method": method,
-                            "query_count": len(cases),
-                            "completed_count": len(scores[method]),
-                            "status": "incomplete_no_aggregate",
-                        },
-                        sort_keys=True,
-                    ),
-                    flush=True,
-                )
+                incomplete = {
+                    "method": method,
+                    "query_count": len(cases),
+                    "completed_count": len(scores[method]),
+                    "status": "incomplete_no_aggregate",
+                }
+                aggregates.append(incomplete)
+                print(json.dumps(incomplete, sort_keys=True), flush=True)
                 continue
-            print(
-                json.dumps(
-                    {
-                        "method": method,
-                        "query_count": len(samples),
-                        "mean_recall_at_5": round(
-                            statistics.mean(sample["recall_at_5"] for sample in scores[method]),
-                            4,
-                        ),
-                        "mean_mrr_at_5": round(
-                            statistics.mean(sample["mrr_at_5"] for sample in scores[method]),
-                            4,
-                        ),
-                    },
-                    sort_keys=True,
+            aggregate = {
+                "method": method,
+                "query_count": len(samples),
+                "mean_recall_at_5": round(
+                    statistics.mean(sample["recall_at_5"] for sample in scores[method]), 4
                 ),
-                flush=True,
-            )
+                "mean_mrr_at_5": round(
+                    statistics.mean(sample["mrr_at_5"] for sample in scores[method]), 4
+                ),
+            }
+            aggregates.append(aggregate)
+            print(json.dumps(aggregate, sort_keys=True), flush=True)
+        if args.output is not None:
+            artifact = {
+                "status": "exploratory_pilot_not_held_out",
+                "run_utc": datetime.now(UTC).isoformat(),
+                "workspace_id": str(args.workspace_id),
+                "document_ids": document_ids,
+                "cases_sha256": hashlib.sha256(cases_path.read_bytes()).hexdigest(),
+                "sources_manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+                "embedding_model": model_settings.ollama_embedding_model,
+                "rerank_provider": args.rerank_provider if args.rerank else None,
+                "rerank_limit": args.rerank_limit if args.rerank else None,
+                "sparse_encoder": "hashed_term_frequency_not_bm25",
+                "sparse_hash_buckets": settings.retrieval_sparse_hash_buckets,
+                "rrf_rank_constant": settings.retrieval_rrf_rank_constant,
+                "samples": samples,
+                "aggregates": aggregates,
+            }
+            with args.output.open("x", encoding="utf-8") as output:
+                json.dump(artifact, output, indent=2, sort_keys=True)
+                output.write("\n")
     finally:
         client.close()
 

@@ -1,0 +1,164 @@
+{
+  "aggregates": [
+    {
+      "mean_mrr_at_5": 0.3667,
+      "mean_recall_at_5": 0.6,
+      "method": "dense",
+      "query_count": 5
+    },
+    {
+      "mean_mrr_at_5": 0.3,
+      "mean_recall_at_5": 0.4,
+      "method": "sparse",
+      "query_count": 5
+    },
+    {
+      "mean_mrr_at_5": 0.34,
+      "mean_recall_at_5": 0.6,
+      "method": "fused",
+      "query_count": 5
+    }
+  ],
+  "cases_sha256": "bd0bbcbf2c92fda800464b4a421d7ad0ba53620fdd502e366811a8fdb2362b0f",
+  "document_ids": {
+    "nist-ai-rmf-100-1": "cf808668-280e-4673-bd10-f65e2351dfc8",
+    "nist-ai-rmf-600-1": "f5ccbc61-7592-4446-9fc1-7e11ea4353d1"
+  },
+  "embedding_model": "nomic-embed-text:v1.5",
+  "rerank_limit": null,
+  "rerank_provider": null,
+  "rrf_rank_constant": 60,
+  "run_utc": "2026-11-04T06:54:33.415048+00:00",
+  "samples": [
+    {
+      "category": "direct_text",
+      "dense": {
+        "mrr_at_5": 0.3333333333333333,
+        "recall_at_5": 1.0
+      },
+      "dense_seconds": 6.062,
+      "fused": {
+        "mrr_at_5": 0.2,
+        "recall_at_5": 1.0
+      },
+      "fusion_seconds": 0.001,
+      "indexed_target_pages": 1,
+      "indexed_target_points": 1,
+      "labeled_target_pages": 1,
+      "query_id": "b2-001",
+      "rerank_error": null,
+      "rerank_seconds": null,
+      "reranked": null,
+      "sparse": {
+        "mrr_at_5": 0.0,
+        "recall_at_5": 0.0
+      },
+      "sparse_seconds": 0.159
+    },
+    {
+      "category": "direct_text",
+      "dense": {
+        "mrr_at_5": 1.0,
+        "recall_at_5": 1.0
+      },
+      "dense_seconds": 0.099,
+      "fused": {
+        "mrr_at_5": 0.5,
+        "recall_at_5": 1.0
+      },
+      "fusion_seconds": 0.0,
+      "indexed_target_pages": 1,
+      "indexed_target_points": 3,
+      "labeled_target_pages": 1,
+      "query_id": "b2-002",
+      "rerank_error": null,
+      "rerank_seconds": null,
+      "reranked": null,
+      "sparse": {
+        "mrr_at_5": 0.5,
+        "recall_at_5": 1.0
+      },
+      "sparse_seconds": 0.043
+    },
+    {
+      "category": "direct_text",
+      "dense": {
+        "mrr_at_5": 0.0,
+        "recall_at_5": 0.0
+      },
+      "dense_seconds": 0.079,
+      "fused": {
+        "mrr_at_5": 0.0,
+        "recall_at_5": 0.0
+      },
+      "fusion_seconds": 0.0,
+      "indexed_target_pages": 1,
+      "indexed_target_points": 2,
+      "labeled_target_pages": 1,
+      "query_id": "b2-003",
+      "rerank_error": null,
+      "rerank_seconds": null,
+      "reranked": null,
+      "sparse": {
+        "mrr_at_5": 0.0,
+        "recall_at_5": 0.0
+      },
+      "sparse_seconds": 0.103
+    },
+    {
+      "category": "direct_text",
+      "dense": {
+        "mrr_at_5": 0.5,
+        "recall_at_5": 1.0
+      },
+      "dense_seconds": 0.249,
+      "fused": {
+        "mrr_at_5": 1.0,
+        "recall_at_5": 1.0
+      },
+      "fusion_seconds": 0.001,
+      "indexed_target_pages": 1,
+      "indexed_target_points": 5,
+      "labeled_target_pages": 1,
+      "query_id": "b2-004",
+      "rerank_error": null,
+      "rerank_seconds": null,
+      "reranked": null,
+      "sparse": {
+        "mrr_at_5": 1.0,
+        "recall_at_5": 1.0
+      },
+      "sparse_seconds": 0.042
+    },
+    {
+      "category": "cross_document",
+      "dense": {
+        "mrr_at_5": 0.0,
+        "recall_at_5": 0.0
+      },
+      "dense_seconds": 0.073,
+      "fused": {
+        "mrr_at_5": 0.0,
+        "recall_at_5": 0.0
+      },
+      "fusion_seconds": 0.001,
+      "indexed_target_pages": 2,
+      "indexed_target_points": 2,
+      "labeled_target_pages": 2,
+      "query_id": "b2-005",
+      "rerank_error": null,
+      "rerank_seconds": null,
+      "reranked": null,
+      "sparse": {
+        "mrr_at_5": 0.0,
+        "recall_at_5": 0.0
+      },
+      "sparse_seconds": 0.008
+    }
+  ],
+  "sources_manifest_sha256": "aa3cc9ceefcac46220aeea74605d7ad9252b5a3e2cee49628e8f0b0f166362e0",
+  "sparse_encoder": "hashed_term_frequency_not_bm25",
+  "sparse_hash_buckets": 1048576,
+  "status": "exploratory_pilot_not_held_out",
+  "workspace_id": "58b4deaa-ae20-47a0-bb22-c676a2a4cf14"
+}

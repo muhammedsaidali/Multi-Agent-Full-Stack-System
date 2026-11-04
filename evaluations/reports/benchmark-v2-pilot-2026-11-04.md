@@ -31,7 +31,11 @@ Sparse indexing used hashed term frequency and RRF, not BM25.
 The target is an exact `(document_id, physical_pdf_page)` pair. Recall@5 is
 the fraction of labeled page targets appearing among the top five candidates;
 MRR@5 uses the rank of the first labeled target. All five cases had at least
-one indexed text point on every labeled target page.
+one indexed text point on every labeled target page. The per-question rerun,
+corpus/dataset hashes, model identifier, configuration, and timings are in
+`evaluations/reports/benchmark-v2-text-retrieval-raw-2026-11-04.json`.
+Its first dense call includes a 6.1-second cold-start effect; do not treat
+these five timings as production p50/p95 latency.
 
 | Query | Dense recall@5 | Sparse recall@5 | Fused recall@5 | Dense MRR@5 | Fused MRR@5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -83,11 +87,12 @@ whether scale, prompting, or model capability caused the blank outputs.
 - Moondream was initially absent, then installed locally. The visual pilot
   above exposes a substantive limitation rather than a successful quality
   result.
-- The complete `tests/unit` and `tests/evaluation` suite passed: **471/471**
-  on local Python 3.13.9. Coverage for `packages` and `apps` in this scoped
-  suite was **88%** (6,834 statements, 594 missed; 1,282 branch opportunities,
-  323 partial branches). This is not a full live-integration or browser-test
-  coverage claim. The first restricted-network run stalled at an API test;
+- The complete `tests/unit` and `tests/evaluation` suite passed: **472/472**
+  on local Python 3.13.9 after adding the raw-result consistency test. The
+  preceding 471-test coverage run measured `packages` and `apps` at **88%**
+  (6,834 statements, 594 missed; 1,282 branch opportunities, 323 partial
+  branches). This is not a full live-integration or browser-test coverage
+  claim. The first restricted-network run stalled at an API test;
   rerunning with local-service access passed. Pytest's cache provider was
   disabled for the successful coverage run because its cache directory was
   not writable.
