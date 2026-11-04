@@ -103,6 +103,44 @@ def test_photograph_is_described_and_exact_original_is_retained() -> None:
     assert gateway.calls[0][1] == original
 
 
+def test_photograph_uses_low_confidence_plain_description_when_schema_is_empty() -> None:
+    class EmptyStructuredGateway(RecordingGateway):
+        def analyze_image(
+            self, prompt: str, image: bytes, *, media_type: str = "image/png"
+        ) -> str:
+            assert prompt == "Describe this image."
+            assert image.startswith(b"\x89PNG")
+            assert media_type == "image/png"
+            return "A red mug beside a blue notebook."
+
+    gateway = EmptyStructuredGateway(_analysis(description=None))
+    result = MultimodalImageProcessor(gateway, RecordingOcr(), _settings()).process(
+        _image_bytes(), media_type="image/png", visual_type=VisualAssetType.PHOTOGRAPH
+    )
+
+    assert result.status is VisualProcessingStatus.LOW_CONFIDENCE
+    assert result.vision_description == "A red mug beside a blue notebook."
+    assert result.structured_output["description_source"] == "unstructured_fallback"
+
+
+def test_photograph_with_no_usable_description_is_not_marked_ready() -> None:
+    class EmptyVisionGateway(RecordingGateway):
+        def analyze_image(
+            self, prompt: str, image: bytes, *, media_type: str = "image/png"
+        ) -> str:
+            del prompt, image, media_type
+            return "  "
+
+    gateway = EmptyVisionGateway(_analysis(description=None))
+    result = MultimodalImageProcessor(gateway, RecordingOcr(), _settings()).process(
+        _image_bytes(), media_type="image/png", visual_type=VisualAssetType.PHOTOGRAPH
+    )
+
+    assert result.status is VisualProcessingStatus.UNREADABLE
+    assert result.vision_description is None
+    assert result.structured_output == {"quality_reason": "empty_vision_description"}
+
+
 def test_screenshot_ocr_is_normalized_and_preserved_for_search() -> None:
     gateway = RecordingGateway(_analysis())
     ocr = RecordingOcr("  Account total\r\n  EUR 12  ")

@@ -145,6 +145,37 @@ class MultimodalImageProcessor:
         except ModelGatewayError as error:
             raise VisionProviderError("vision provider failed") from error
 
+        description = _clean_optional(analysis.description)
+        if visual_type is VisualAssetType.PHOTOGRAPH and description is None:
+            try:
+                description = _clean_optional(
+                    self._gateway.analyze_image(
+                        "Describe this image.", original, media_type=media_type
+                    )
+                )
+            except ModelGatewayError:
+                description = None
+            if description is None:
+                return PreparedVisual(
+                    **common,
+                    vision_description=None,
+                    structured_output={"quality_reason": "empty_vision_description"},
+                    confidence=0.0,
+                    status=VisualProcessingStatus.UNREADABLE,
+                    failure_reason="vision model returned no usable description",
+                )
+            return PreparedVisual(
+                **common,
+                vision_description=description,
+                structured_output={
+                    **analysis.model_dump(mode="json"),
+                    "description_source": "unstructured_fallback",
+                },
+                confidence=min(quality, analysis.confidence),
+                status=VisualProcessingStatus.LOW_CONFIDENCE,
+                failure_reason="structured vision description was empty",
+            )
+
         confidence = min(quality, analysis.confidence)
         status = _status_for(analysis, confidence, self._settings)
         failure_reason = None
@@ -154,7 +185,7 @@ class MultimodalImageProcessor:
             failure_reason = "visual analysis confidence is below the configured threshold"
         return PreparedVisual(
             **common,
-            vision_description=_clean_optional(analysis.description),
+            vision_description=description,
             structured_output=analysis.model_dump(mode="json"),
             confidence=confidence,
             status=status,

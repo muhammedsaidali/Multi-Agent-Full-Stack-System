@@ -1,4 +1,4 @@
-"""Ingest the public benchmark-v2 PDFs into an isolated local workspace.
+"""Ingest SHA-verified benchmark files into an isolated local workspace.
 
 This deliberately prints only IDs, status, duration, and source hashes. It never
 persists a session credential or sends document content to a cloud provider.
@@ -19,13 +19,16 @@ import httpx
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--pdf-dir", type=Path, required=True)
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path("evaluations/datasets/benchmark-v2/sources.json"),
+    )
     parser.add_argument("--api", default="http://127.0.0.1:8000/v1")
     parser.add_argument("--timeout-seconds", type=int, default=3600)
     parser.add_argument("--source-id", action="append", help="ingest only selected source IDs")
     args = parser.parse_args()
-    manifest = json.loads(
-        Path("evaluations/datasets/benchmark-v2/sources.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     source_files: list[tuple[dict[str, object], Path, bytes, str]] = []
     for source in manifest["sources"]:
         if args.source_id and source["source_id"] not in args.source_id:
@@ -56,10 +59,19 @@ def main() -> None:
         print(f"WORKSPACE_ID={workspace_id}", flush=True)
         for source, path, content, digest in source_files:
             started = time.monotonic()
+            media_type = {
+                ".pdf": "application/pdf",
+                ".png": "image/png",
+                ".jpg": "image/jpeg",
+                ".jpeg": "image/jpeg",
+                ".webp": "image/webp",
+            }.get(path.suffix.lower())
+            if media_type is None:
+                raise ValueError(f"unsupported benchmark source type: {path.suffix}")
             upload = client.post(
                 "/documents/upload",
                 data={"workspace_id": workspace_id, "title": source["title"]},
-                files={"file": (path.name, content, "application/pdf")},
+                files={"file": (path.name, content, media_type)},
             )
             upload.raise_for_status()
             submission = upload.json()

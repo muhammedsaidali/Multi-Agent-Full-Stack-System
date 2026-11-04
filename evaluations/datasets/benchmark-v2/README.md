@@ -34,6 +34,11 @@ two spatial/directional diagram questions in `visual_cases.jsonl`. These visual
 cases are excluded from the text-only retrieval pilot. The USGS poster ingested
 successfully, but a direct Moondream probe returned empty answers for both
 visual questions. This is not an end-to-end visual-RAG score.
+`baseline_visual_sources.json` and `baseline_visual_cases.jsonl` add a tiny
+synthetic scanned-PDF/photo check. They expose the difference between successful
+OCR, an empty structured photo caption, and a searchable low-confidence caption
+after the photograph-only fallback. They are development fixtures, not held-out
+real-world visual evidence.
 The
 `pdf_page` field is one-based physical PDF page, not the publication's printed
 page number. These are seed cases only, not a held-out evaluation set. NIST's

@@ -1,0 +1,32 @@
+[
+  {
+    "query_id": "baseline-visual-001",
+    "status": "completed",
+    "seconds": 0.878,
+    "answer": "urn",
+    "expected_answer": "Red.",
+    "done_reason": "stop",
+    "prompt_eval_count": 754,
+    "eval_count": 2
+  },
+  {
+    "query_id": "baseline-visual-002",
+    "status": "completed",
+    "seconds": 0.536,
+    "answer": "urn",
+    "expected_answer": "A black pen.",
+    "done_reason": "stop",
+    "prompt_eval_count": 757,
+    "eval_count": 2
+  },
+  {
+    "query_id": "baseline-visual-003",
+    "status": "empty_response",
+    "seconds": 0.576,
+    "answer": "",
+    "expected_answer": "To the right.",
+    "done_reason": "stop",
+    "prompt_eval_count": 763,
+    "eval_count": 1
+  }
+]

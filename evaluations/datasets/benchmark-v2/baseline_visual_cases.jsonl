@@ -1,0 +1,3 @@
+{"query_id":"baseline-visual-001","question":"What color is the mug?","expected_answer":"Red.","review_status":"source_checked_one_reviewer"}
+{"query_id":"baseline-visual-002","question":"What object is resting on the blue notebook?","expected_answer":"A black pen.","review_status":"source_checked_one_reviewer"}
+{"query_id":"baseline-visual-003","question":"Is the potted plant to the left or right of the blue notebook?","expected_answer":"To the right.","review_status":"source_checked_one_reviewer"}

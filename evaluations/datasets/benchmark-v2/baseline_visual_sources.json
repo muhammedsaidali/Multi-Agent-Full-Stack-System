@@ -1,0 +1,20 @@
+{
+  "status": "synthetic_phase_00_visual_fixtures",
+  "reuse_policy": "Generated project fixtures; not independent public-document evidence",
+  "sources": [
+    {
+      "source_id": "baseline-scanned-field-report",
+      "filename": "documents/scanned-field-report.pdf",
+      "title": "Scanned field report",
+      "sha256": "a7e7a7258c43c89d8926de343bbbd6d4b758eadb6a41ed5520285a36790a0320",
+      "size_bytes": 75261
+    },
+    {
+      "source_id": "baseline-office-desk",
+      "filename": "images/office-desk.png",
+      "title": "Office desk image",
+      "sha256": "f32dd7587f438ae78079d1bdacf6fbd5908864a7034ce561f3bcb3b6810e8b92",
+      "size_bytes": 2196994
+    }
+  ]
+}

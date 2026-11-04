@@ -107,6 +107,40 @@ probe, not a production RAG/citation score. The labels still need independent
 review, and a second model or image-cropping experiment is needed to diagnose
 whether scale, prompting, or model capability caused the blank outputs.
 
+## Synthetic OCR and photograph check (not a representative visual benchmark)
+
+Two existing Phase 00 fixtures were uploaded through the normal API into the
+isolated workspace `06201a0d-a994-4247-98bb-645f23cf0896`. The one-page
+scanned field report completed in 50.6 seconds with one attempt. Its page was
+stored as `OCR`, with 285 normalized characters; all seven visually checked
+key fields (date, site, inspected count, damaged count, supervisor, result,
+and action) appeared in the OCR text. The page had text and visual Qdrant
+points. This is **one easy synthetic page**, not a measured OCR character
+error rate across scanned PDFs.
+
+The office photo initially completed in 25.5 seconds and stored 64-dimensional
+image and 768-dimensional text embeddings, but its structured Moondream
+description was empty. Consequently the indexer skipped it and the workspace
+contained no point for that photo. On three visually checked direct questions,
+both Ollama's generate and the application's chat endpoint returned `urn`,
+`urn`, and an empty answer: **0/3 usable direct visual answers**. Raw endpoint
+responses are in the two `benchmark-v2-baseline-photo-*-probe-2026-11-04.json`
+artifacts. A simple free-form `Describe this image.` prompt did produce a
+caption naming the visible red mug, blue notebook, and green plant.
+
+A narrow photograph-only fallback now tries that free-form description when
+the structured description is empty, records its provenance, and marks it
+`LOW_CONFIDENCE`; an empty fallback is `UNREADABLE`, not falsely `READY`.
+After worker rebuild, the same fixture uploaded to a fresh isolated workspace
+(`100a13a6-3e6e-4f67-bc62-5a3d41ae1eed`) completed in 71.8 seconds with
+one attempt. Its saved low-confidence caption named the visible objects and
+Qdrant contained one `visual` point for the photo. This establishes searchable
+visual *caption* evidence, **not** correct end-to-end visual question answering
+or citation faithfulness.
+After the fallback change, the complete local unit and evaluation suite passed
+**479/479**. The earlier **88%** scoped coverage measurement predates this
+change and was not rerun for this visual check.
+
 ## Single-case answer pilot (no quality aggregate)
 
 The production agent graph (invoked directly, not through the HTTP/SSE route)
