@@ -104,6 +104,15 @@ whether scale, prompting, or model capability caused the blank outputs.
   dedicated `_test` database. This is a functional isolation check, **not** a load-test
   latency or throughput result. The production application database was not
   used for these destructive migration fixtures.
+- Two live Celery/Redis recovery tests passed on the dedicated `_test`
+  database and an otherwise empty Redis database 15, with a separately named
+  queue. They covered queued-job completion after worker restart, duplicate
+  delivery idempotence, and cancellation remaining authoritative. Optional
+  multimodal processing and retrieval indexing were disabled to isolate queue
+  behavior. An earlier run with optional indexing enabled exceeded the test's
+  30-second completion wait; that run was not counted as passed. These tests
+  used tiny synthetic PDFs and do **not** measure 50-document throughput,
+  recovery time under load, or full-pipeline reliability.
 - Expand source diversity and labels to 60 reviewed questions; bind acceptable
   evidence IDs, measure reranker and answer quality, and run held-out tests
   before using a benchmark improvement in a résumé.

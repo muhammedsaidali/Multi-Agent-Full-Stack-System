@@ -226,7 +226,8 @@ def test_queued_job_survives_worker_restart_and_duplicate_delivery(
         redis = Redis.from_url(str(load_ingestion_settings(env_file=None).redis_url))
         try:
             wait_until(
-                lambda: redis.llen("ingestion") == 0,
+                lambda: redis.llen(load_ingestion_settings(env_file=None).ingestion_queue_name)
+                == 0,
                 message="duplicate delivery was not consumed",
             )
         finally:
