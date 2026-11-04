@@ -1,0 +1,24 @@
+{
+  "status": "candidate_public_corpus_not_yet_ingested",
+  "reuse_policy": "NIST publications are generally public domain in the United States; verify any third-party material before redistribution",
+  "sources": [
+    {
+      "source_id": "nist-ai-rmf-100-1",
+      "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+      "sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1",
+      "size_bytes": 1946127,
+      "publication_year": 2023,
+      "pdf_pages": 48
+    },
+    {
+      "source_id": "nist-ai-rmf-600-1",
+      "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf",
+      "sha256": "6e73620ab6b64e90ef2c04bf0e0d6246185a2f4b1b13cab0df494496cff89b6a",
+      "size_bytes": 1174643,
+      "publication_year": 2024,
+      "pdf_pages": 64
+    }
+  ]
+}
