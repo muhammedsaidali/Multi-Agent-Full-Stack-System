@@ -2,8 +2,8 @@
 
 **Status: exploratory pilot, not a held-out or résumé-ready benchmark.** Five
 single-reviewer seed cases were run against two publicly sourced NIST PDFs.
-No answer-generation, citation-faithfulness, end-to-end visual-RAG, or 60-case
-benchmark score has been measured.
+No held-out answer-quality, citation-faithfulness, end-to-end visual-RAG, or
+60-case benchmark score has been measured.
 
 After this text pilot, a public-domain USGS water-cycle poster was selected
 and two diagram-specific seed questions were source-checked. Its PDF hash is
@@ -50,6 +50,16 @@ These results show **no fusion improvement** over dense retrieval on this tiny
 set. Two fully indexed gold pages were missed in top five. The page labels
 still need a second review for alternative acceptable pages and exact answer
 support before any final score is reported.
+
+With the newly configured Groq key, a separate run reranked the **top five**
+fused candidates for all five labeled questions without a model-call failure.
+Its machine-readable result is
+`evaluations/reports/benchmark-v2-text-retrieval-groq-2026-11-04.json`.
+Mean reranked Recall@5 was **0.600**, unchanged from fusion, while MRR@5 was
+**0.600** versus **0.340** for fusion and **0.367** for dense retrieval.
+The gold pages for `b2-003` and `b2-005` never entered the reranked top-five
+pool, so reranking could not recover them. This is a five-question,
+single-reviewer exploratory result, not a held-out improvement claim.
 
 ## Visual pilot (not end-to-end QA)
 
@@ -107,6 +117,38 @@ per-candidate experiment was not adopted in the application. A fresh Groq
 attempt on the same query returned HTTP 401 from the currently configured
 credential, so no cloud score was obtained. The benchmark runner now records
 the sanitized failure detail and can select one labeled query for diagnosis.
+
+## Five-case full-graph answer pilot with the updated Groq key
+
+The key passed model-availability validation, then the production graph was
+run once per labeled NIST question using its normal 20-candidate limit and
+120-second deadline. The raw artifacts are the five
+`benchmark-v2-answer-pilot-groq-*-2026-11-04.json` files (the first case uses
+the `valid-key` suffix). The first two answers matched the expected facts:
+`2023` and `2028`. Both carried one claim and one evidence item, but were
+marked `partial` because a document-research attempt failed. The remaining
+three answerable questions returned controlled no-answer messages: two
+explicitly cited cloud rate limiting and one reported search failure.
+
+| Query | Expected | Observed outcome | Duration |
+| --- | --- | --- | ---: |
+| b2-001 | 2023 | Correct factual answer, partial run | 57.346 s |
+| b2-002 | No later than 2028 | Correct factual answer, partial run | 64.102 s |
+| b2-003 | Four core functions | No answer; cloud rate limit | 79.120 s |
+| b2-004 | AI RMF 1.0 | No answer; cloud rate limit | 31.752 s |
+| b2-005 | 2023 before 2024 | No answer; search failed | 75.997 s |
+
+Thus **2/5 produced the expected factual answer** under this specific run,
+but this is an availability-affected pilot, **not an answer-accuracy estimate**.
+The result artifacts count claims and evidence; they do not contain enough
+source-passage detail to score citation precision or faithfulness. No
+abstention-correctness score is possible because all five questions were
+answerable. Mean end-to-end duration was 61.663 seconds for these five runs;
+this is not a concurrent-user or production latency benchmark.
+The already-running API container initially retained the previous rejected
+key; it was recreated after this pilot and then reported the updated Groq
+model reachable and available. The web, worker, and backing services remained
+running. Provider rate limits may still affect subsequent chat requests.
 
 ## Incomplete stages and next work
 

@@ -1,0 +1,31 @@
+{
+  "actual_answer": "AI RMF 1.0 was published in 2023.",
+  "actual_outcome": "partial",
+  "cases_sha256": "bd0bbcbf2c92fda800464b4a421d7ad0ba53620fdd502e366811a8fdb2362b0f",
+  "claim_count": 1,
+  "configuration": {
+    "candidate_pool_size": 20,
+    "embedding_model": "nomic-embed-text:v1.5",
+    "fused_candidate_limit": 20,
+    "graph_timeout_seconds": 120.0,
+    "text_model": "openai/gpt-oss-20b"
+  },
+  "document_ids": [
+    "cf808668-280e-4673-bd10-f65e2351dfc8"
+  ],
+  "evidence_count": 1,
+  "expected_answer": "2023",
+  "expected_decision": "answered",
+  "failed_agents": [
+    "document_research"
+  ],
+  "provider": "groq",
+  "query_id": "b2-001",
+  "retrieval_attempts": 2,
+  "run_id": "b8f3dd44-e096-40c7-a2df-358589af0575",
+  "run_utc": "2026-11-04T10:28:05.875678+00:00",
+  "seconds": 57.346,
+  "status": "single_case_exploratory_pilot",
+  "tool_calls": 5,
+  "workspace_id": "58b4deaa-ae20-47a0-bb22-c676a2a4cf14"
+}

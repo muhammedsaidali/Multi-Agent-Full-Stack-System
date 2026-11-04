@@ -1,0 +1,31 @@
+{
+  "actual_answer": "The cloud model is rate-limited, so document research could not finish. Please retry later.",
+  "actual_outcome": "insufficient_evidence",
+  "cases_sha256": "bd0bbcbf2c92fda800464b4a421d7ad0ba53620fdd502e366811a8fdb2362b0f",
+  "claim_count": 0,
+  "configuration": {
+    "candidate_pool_size": 20,
+    "embedding_model": "nomic-embed-text:v1.5",
+    "fused_candidate_limit": 20,
+    "graph_timeout_seconds": 120.0,
+    "text_model": "openai/gpt-oss-20b"
+  },
+  "document_ids": [
+    "f5ccbc61-7592-4446-9fc1-7e11ea4353d1"
+  ],
+  "evidence_count": 0,
+  "expected_answer": "The Artificial Intelligence Risk Management Framework (AI RMF 1.0).",
+  "expected_decision": "answered",
+  "failed_agents": [
+    "document_research"
+  ],
+  "provider": "groq",
+  "query_id": "b2-004",
+  "retrieval_attempts": 1,
+  "run_id": "6d9ebe3a-b503-48b5-8499-50d82888a6e2",
+  "run_utc": "2026-11-04T10:32:52.439793+00:00",
+  "seconds": 31.752,
+  "status": "single_case_exploratory_pilot",
+  "tool_calls": 2,
+  "workspace_id": "58b4deaa-ae20-47a0-bb22-c676a2a4cf14"
+}
