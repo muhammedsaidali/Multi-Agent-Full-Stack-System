@@ -1,9 +1,10 @@
 {
-  "status": "candidate_public_corpus_not_yet_ingested",
+  "status": "three_public_sources_ingested_in_isolated_local_pilots",
   "reuse_policy": "NIST publications are generally public domain in the United States; verify any third-party material before redistribution",
   "sources": [
     {
       "source_id": "nist-ai-rmf-100-1",
+      "filename": "NIST.AI.100-1.pdf",
       "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
       "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
       "sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1",
@@ -13,12 +14,24 @@
     },
     {
       "source_id": "nist-ai-rmf-600-1",
+      "filename": "NIST.AI.600-1.pdf",
       "title": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile",
       "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf",
       "sha256": "6e73620ab6b64e90ef2c04bf0e0d6246185a2f4b1b13cab0df494496cff89b6a",
       "size_bytes": 1174643,
       "publication_year": 2024,
       "pdf_pages": 64
+    },
+    {
+      "source_id": "usgs-water-cycle-gip221",
+      "filename": "gip221_english.pdf",
+      "title": "The Water Cycle (USGS General Information Product 221)",
+      "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/gip221_english.pdf",
+      "publication_year": 2022,
+      "sha256": "72175b737ea706540d88d51c4f94f4c707f4cc5890eba1c398bbef72da2b49f5",
+      "size_bytes": 8805973,
+      "pdf_pages": 1,
+      "reuse_note": "USGS source page identifies this diagram as public domain"
     }
   ]
 }

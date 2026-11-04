@@ -2,8 +2,13 @@
 
 **Status: exploratory pilot, not a held-out or résumé-ready benchmark.** Five
 single-reviewer seed cases were run against two publicly sourced NIST PDFs.
-No answer-generation, citation-faithfulness, visual-understanding, or 60-case
+No answer-generation, citation-faithfulness, end-to-end visual-RAG, or 60-case
 benchmark score has been measured.
+
+After this text pilot, a public-domain USGS water-cycle poster was selected
+and two diagram-specific seed questions were source-checked. Its PDF hash is
+`72175b737ea706540d88d51c4f94f4c707f4cc5890eba1c398bbef72da2b49f5`;
+it is **not included** in the five-question retrieval scores below.
 
 ## Source and environment
 
@@ -11,10 +16,12 @@ benchmark score has been measured.
 | --- | --- | ---: | --- |
 | NIST AI RMF 100-1 | `7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1` | 48 | Completed, 1 attempt, 106.3 s |
 | NIST AI RMF 600-1 | `6e73620ab6b64e90ef2c04bf0e0d6246185a2f4b1b13cab0df494496cff89b6a` | 64 | Completed, 1 attempt, 156.1 s |
+| USGS Water Cycle poster | `72175b737ea706540d88d51c4f94f4c707f4cc5890eba1c398bbef72da2b49f5` | 1 | Completed, 1 attempt, 162.4 s |
 
 Sources and canonical URLs: `evaluations/datasets/benchmark-v2/sources.json`.
-The isolated workspace was `58b4deaa-ae20-47a0-bb22-c676a2a4cf14`.
-Documents were indexed by the normal pipeline with multimodal processing
+The NIST isolated workspace was `58b4deaa-ae20-47a0-bb22-c676a2a4cf14`;
+the USGS isolated workspace was `3446b6e1-9b70-4a69-92d1-ca0c05b7b732`.
+The NIST documents were indexed by the normal pipeline with multimodal processing
 disabled for this **text-only** pilot; the normal worker was restored afterward.
 Query embeddings used locally available `nomic-embed-text:v1.5` through Ollama.
 Sparse indexing used hashed term frequency and RRF, not BM25.
@@ -40,6 +47,26 @@ set. Two fully indexed gold pages were missed in top five. The page labels
 still need a second review for alternative acceptable pages and exact answer
 support before any final score is reported.
 
+## Visual pilot (not end-to-end QA)
+
+The normal multimodal worker processed the USGS poster into one `READY` visual
+asset, 39 text chunks, and 7,175 OCR characters. The OCR contained the
+`groundwater recharge` and `reservoirs` labels but not the phrase
+`groundwater discharge`. The stored vision description was only `The water
+cycle`; its structured labels list was empty. Thus a completed ingestion job
+did not demonstrate that spatial/directional evidence was captured.
+
+The separately rendered 1,600 × 1,095 poster preview (SHA-256
+`2733f5efa871515c849bf1dc517b88bd6015773a77eadacc2935862e6e02f6cf`)
+was passed directly to local `moondream:latest` with each of the two
+source-checked diagram questions. Both calls returned an empty answer
+(`done_reason=stop`, one generated token); removing a redundant `Question:`
+prefix from the probe prompt did not change that outcome,
+so **0/2 direct visual questions received a usable answer**. This is a model
+probe, not a production RAG/citation score. The labels still need independent
+review, and a second model or image-cropping experiment is needed to diagnose
+whether scale, prompting, or model capability caused the blank outputs.
+
 ## Incomplete stages and next work
 
 - Full 20-candidate local-Qwen reranking did not complete promptly. A bounded
@@ -47,15 +74,23 @@ support before any final score is reported.
   second question timed out at 45 seconds. A later 180-second-timeout attempt
   returned an incomplete score set on the first question and was correctly
   rejected by the reranker contract. There is no complete reranker metric.
-- The configured Groq API returned HTTP 401 for structured reranking. The key
-  was neither printed nor changed. This blocks a cloud-backed pilot until a
-  valid credential is configured.
-- The configured Moondream model was absent from `ollama list`; its partial
-  download was stopped. No OCR/visual quality result is implied here.
-- 51 targeted ingestion/retrieval/security/evaluation tests passed, 19
-  agent-graph tests passed, and 2 pilot-scoring tests passed. A separate local auth API test stalled and was
-  interrupted; it is not counted as passed. Pytest also warned that its cache
-  directory was not writable.
+- The initial Groq credential returned HTTP 401. After the user updated it,
+  a synthetic connectivity check succeeded. Full 20-candidate cloud reranking
+  then completed for only 3 of 5 cases (the completed cases placed a labeled
+  page first). One case returned an incomplete structured score set and one
+  hit a model rate limit. These failures are retained in the denominator;
+  there is **no valid aggregate cloud-reranking score**.
+- Moondream was initially absent, then installed locally. The visual pilot
+  above exposes a substantive limitation rather than a successful quality
+  result.
+- The complete `tests/unit` and `tests/evaluation` suite passed: **471/471**
+  on local Python 3.13.9. Coverage for `packages` and `apps` in this scoped
+  suite was **88%** (6,834 statements, 594 missed; 1,282 branch opportunities,
+  323 partial branches). This is not a full live-integration or browser-test
+  coverage claim. The first restricted-network run stalled at an API test;
+  rerunning with local-service access passed. Pytest's cache provider was
+  disabled for the successful coverage run because its cache directory was
+  not writable.
 - Expand source diversity and labels to 60 reviewed questions; bind acceptable
   evidence IDs, measure reranker and answer quality, and run held-out tests
   before using a benchmark improvement in a résumé.

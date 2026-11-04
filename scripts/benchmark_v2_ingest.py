@@ -21,19 +21,23 @@ def main() -> None:
     parser.add_argument("--pdf-dir", type=Path, required=True)
     parser.add_argument("--api", default="http://127.0.0.1:8000/v1")
     parser.add_argument("--timeout-seconds", type=int, default=3600)
+    parser.add_argument("--source-id", action="append", help="ingest only selected source IDs")
     args = parser.parse_args()
     manifest = json.loads(
         Path("evaluations/datasets/benchmark-v2/sources.json").read_text(encoding="utf-8")
     )
     source_files: list[tuple[dict[str, object], Path, bytes, str]] = []
     for source in manifest["sources"]:
-        publication = str(source["source_id"]).split("-")[-2:]
-        path = args.pdf_dir / f"NIST.AI.{publication[0]}-{publication[1]}.pdf"
+        if args.source_id and source["source_id"] not in args.source_id:
+            continue
+        path = args.pdf_dir / str(source["filename"])
         content = path.read_bytes()
         digest = hashlib.sha256(content).hexdigest()
         if digest != source["sha256"] or len(content) != source["size_bytes"]:
             raise ValueError(f"source integrity mismatch: {source['source_id']}")
         source_files.append((source, path, content, digest))
+    if not source_files:
+        raise ValueError("no benchmark sources selected")
     with httpx.Client(base_url=args.api, timeout=90) as client:
         identity = secrets.token_hex(12)
         account = client.post(

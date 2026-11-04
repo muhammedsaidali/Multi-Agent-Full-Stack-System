@@ -1,13 +1,20 @@
 # Benchmark v2: representative document QA
 
-Status: **two public sources ingested for a text-only pilot; five source-checked
-seed cases; no second-reviewer approval or final benchmark scores yet**. The
+Status: **three public sources ingested in isolated local pilots; five text and
+two visual source-checked seed cases; no second-reviewer approval or final
+benchmark scores yet**. The
 pilot's live retrieval findings and failure categories are in
 `evaluations/reports/benchmark-v2-pilot-2026-11-04.md`. Do not report the
 Phase 08/09 reference-run scores as benchmark-v2 results.
 
-`sources.json` identifies two NIST publications and their canonical PDF URLs.
+`sources.json` identifies two NIST publications and a USGS poster with their PDF URLs.
 `source_cases.jsonl` holds the first five question/answer/page labels. The
+USGS public-domain water-cycle poster is also listed in `sources.json`, with
+two spatial/directional diagram questions in `visual_cases.jsonl`. These visual
+cases are excluded from the text-only retrieval pilot. The USGS poster ingested
+successfully, but a direct Moondream probe returned empty answers for both
+visual questions. This is not an end-to-end visual-RAG score.
+The
 `pdf_page` field is one-based physical PDF page, not the publication's printed
 page number. These are seed cases only, not a held-out evaluation set. NIST's
 library says its federal publications are generally public domain in the US;
