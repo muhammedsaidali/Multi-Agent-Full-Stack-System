@@ -125,10 +125,9 @@ the sanitized failure detail and can select one labeled query for diagnosis.
   above exposes a substantive limitation rather than a successful quality
   result.
 - The complete `tests/unit` and `tests/evaluation` suite passed: **476/476**
-  on local Python 3.13.9 after adding the benchmark-result consistency tests. The
-  preceding 471-test coverage run measured `packages` and `apps` at **88%**
-  (6,834 statements, 594 missed; 1,282 branch opportunities, 323 partial
-  branches). This is not a full live-integration or browser-test coverage
+  on local Python 3.13.9. The latest run measured `packages` and `apps` at
+  **88%** scoped coverage (6,836 statements, 594 missed; 1,282 branch
+  opportunities, 323 partial branches). This is not a full live-integration or browser-test coverage
   claim. The first restricted-network run stalled at an API test;
   rerunning with local-service access passed. Pytest's cache provider was
   disabled for the successful coverage run because its cache directory was
