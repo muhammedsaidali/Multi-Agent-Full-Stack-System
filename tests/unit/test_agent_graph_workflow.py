@@ -32,6 +32,7 @@ from packages.agent_graph.nodes import AgentGraphNodes
 from packages.config import AgentGraphSettings
 from packages.models import ModelRateLimitError
 from packages.observability import InMemorySpanSink, Tracer
+from packages.retrieval import RerankingError
 
 
 @dataclass
@@ -218,6 +219,21 @@ def test_research_rate_limit_stops_without_false_missing_evidence_message() -> N
     assert result.outcome is AgentGraphOutcome.INSUFFICIENT_EVIDENCE
     assert "rate-limited" in result.answer
     assert len(harness.document.calls) == 1
+
+
+def test_reranking_failure_is_not_reported_as_missing_document_evidence() -> None:
+    harness = _harness((AgentKind.DOCUMENT,))
+    harness.document.error = RerankingError("incomplete private score set")
+
+    result = harness.graph.invoke(_request())
+
+    assert result is not None
+    assert result.outcome is AgentGraphOutcome.INSUFFICIENT_EVIDENCE
+    assert result.answer == (
+        "The selected sources could not be searched successfully. Please retry later."
+    )
+    assert "private score set" not in result.answer
+    assert len(harness.document.calls) == 2
 
 
 def test_visual_route_invokes_multimodal_agent() -> None:

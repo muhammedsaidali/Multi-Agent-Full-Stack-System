@@ -10,6 +10,12 @@ The separate synthetic 50-document worker-restart artifact is in
 `evaluations/reports/benchmark-v2-worker-recovery-2026-11-04.json`.
 It required manual republishing of one in-flight job; it is not evidence of
 automatic crash recovery for that job or real-document throughput.
+The first production-graph answer case is in
+`evaluations/reports/benchmark-v2-answer-pilot-2026-11-04.json`; Groq was
+rate-limited, so no answer-quality aggregate is available from it. A local
+Qwen diagnostic exposed a reranker failure that previously produced a false
+"missing evidence" message; the before/after artifacts and regression test
+record the corrected user-facing failure message, not a correct answer.
 
 `sources.json` identifies two NIST publications and a USGS poster with their PDF URLs.
 `source_cases.jsonl` holds the first five question/answer/page labels. The

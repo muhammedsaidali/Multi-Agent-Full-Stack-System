@@ -71,6 +71,32 @@ probe, not a production RAG/citation score. The labels still need independent
 review, and a second model or image-cropping experiment is needed to diagnose
 whether scale, prompting, or model capability caused the blank outputs.
 
+## Single-case answer pilot (no quality aggregate)
+
+The production agent graph (invoked directly, not through the HTTP/SSE route)
+was run on text case `b2-001` in the isolated NIST workspace, with only AI RMF
+100-1 selected. The expected answer is `2023`.
+The Groq run returned a controlled rate-limit response after 24.285 seconds,
+with zero selected evidence and zero cited claims; its raw outcome is in
+`evaluations/reports/benchmark-v2-answer-pilot-2026-11-04.json`. This is a
+failed answer case, not an abstention-quality success. A second run using the
+installed local `qwen2.5:3b` model exceeded the graph's 120-second deadline
+before an answer was produced. The runner now records future execution
+failures as structured results and closes their run records; the timed-out
+benchmark-owned run was also marked failed. Neither attempt provides a valid
+answer-correctness or citation-faithfulness aggregate.
+
+A separate local diagnostic reduced the fused candidate limit from 20 to 5
+and raised the graph deadline from 120 to 300 seconds. It completed in 75.583
+seconds, but both document-research attempts failed with `RerankingError` and
+the graph incorrectly said the permitted sources lacked evidence. The graph
+now returns a safe **search failed; retry later** message for non-rate-limit
+research failures. A full-graph recheck under the same diagnostic settings
+returned that corrected message in 51.717 seconds. The before/after raw
+results are in `benchmark-v2-answer-pilot-ollama-diagnostic-2026-11-04.json`
+and `benchmark-v2-answer-pilot-ollama-recheck-2026-11-04.json`. Neither result
+answered the question; the reranker remains a quality/availability bottleneck.
+
 ## Incomplete stages and next work
 
 - Full 20-candidate local-Qwen reranking did not complete promptly. A bounded
@@ -87,7 +113,7 @@ whether scale, prompting, or model capability caused the blank outputs.
 - Moondream was initially absent, then installed locally. The visual pilot
   above exposes a substantive limitation rather than a successful quality
   result.
-- The complete `tests/unit` and `tests/evaluation` suite passed: **473/473**
+- The complete `tests/unit` and `tests/evaluation` suite passed: **476/476**
   on local Python 3.13.9 after adding the benchmark-result consistency tests. The
   preceding 471-test coverage run measured `packages` and `apps` at **88%**
   (6,834 statements, 594 missed; 1,282 branch opportunities, 323 partial

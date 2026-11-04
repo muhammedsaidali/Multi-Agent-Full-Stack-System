@@ -281,15 +281,18 @@ class AgentGraphNodes:
 
     def insufficient_evidence(self, state: AgentGraphState) -> AgentGraphState:
         self._require_execution_time(state)
-        rate_limited = any(
-            (item.error or "").startswith("ModelRateLimitError:")
-            for item in state.get("research_results", ())
-        )
+        research = state.get("research_results", ())
+        rate_limited = any((item.error or "").startswith("ModelRateLimitError:") for item in research)
+        research_failed = any(item.error is not None for item in research)
         answer = (
             "The cloud model is rate-limited, so document research could not finish. "
             "Please retry later."
             if rate_limited
-            else "The permitted sources do not contain enough evidence to answer this question."
+            else (
+                "The selected sources could not be searched successfully. Please retry later."
+                if research_failed
+                else "The permitted sources do not contain enough evidence to answer this question."
+            )
         )
         return {
             "result": self._insufficient_result(state, answer),
