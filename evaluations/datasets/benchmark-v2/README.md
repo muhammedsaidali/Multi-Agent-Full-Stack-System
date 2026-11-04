@@ -6,6 +6,10 @@ benchmark scores yet**. The
 pilot's live retrieval findings and failure categories are in
 `evaluations/reports/benchmark-v2-pilot-2026-11-04.md`. Do not report the
 Phase 08/09 reference-run scores as benchmark-v2 results.
+The separate synthetic 50-document worker-restart artifact is in
+`evaluations/reports/benchmark-v2-worker-recovery-2026-11-04.json`.
+It required manual republishing of one in-flight job; it is not evidence of
+automatic crash recovery for that job or real-document throughput.
 
 `sources.json` identifies two NIST publications and a USGS poster with their PDF URLs.
 `source_cases.jsonl` holds the first five question/answer/page labels. The

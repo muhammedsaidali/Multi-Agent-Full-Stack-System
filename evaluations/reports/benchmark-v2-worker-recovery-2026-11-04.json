@@ -1,0 +1,23 @@
+{
+  "attempts_gt_one": 1,
+  "automatic_recovery_grace_seconds": 60,
+  "completed": 50,
+  "completed_before_manual_recovery": 49,
+  "crash_at_seconds": 9.56,
+  "document_count": 50,
+  "duplicate_delivery_attempt_delta": 0,
+  "failed": 0,
+  "manually_republished_running": 1,
+  "max_attempts_observed": 2,
+  "post_restart_seconds": 61.939,
+  "queued": 0,
+  "republished_queued_jobs": 41,
+  "run_utc": "2026-11-04T08:05:40.157573+00:00",
+  "running": 0,
+  "scope": "synthetic_one_page_pdfs_core_ingestion_only",
+  "script_sha256": "ebccacdafb2655a5f7537bf0d6f4f45bc2db57ec45408c99a0d26254df09bed2",
+  "status": "complete",
+  "submission_seconds": 1.775,
+  "total_seconds": 81.068,
+  "workspace_id": "1a34cbd3-1b6a-40b3-ba71-d8b2c3553da1"
+}

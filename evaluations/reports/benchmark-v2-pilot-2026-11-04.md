@@ -87,8 +87,8 @@ whether scale, prompting, or model capability caused the blank outputs.
 - Moondream was initially absent, then installed locally. The visual pilot
   above exposes a substantive limitation rather than a successful quality
   result.
-- The complete `tests/unit` and `tests/evaluation` suite passed: **472/472**
-  on local Python 3.13.9 after adding the raw-result consistency test. The
+- The complete `tests/unit` and `tests/evaluation` suite passed: **473/473**
+  on local Python 3.13.9 after adding the benchmark-result consistency tests. The
   preceding 471-test coverage run measured `packages` and `apps` at **88%**
   (6,834 statements, 594 missed; 1,282 branch opportunities, 323 partial
   branches). This is not a full live-integration or browser-test coverage
@@ -113,6 +113,19 @@ whether scale, prompting, or model capability caused the blank outputs.
   30-second completion wait; that run was not counted as passed. These tests
   used tiny synthetic PDFs and do **not** measure 50-document throughput,
   recovery time under load, or full-pipeline reliability.
+- A separate 50-document synthetic core-ingestion run is preserved in
+  `evaluations/reports/benchmark-v2-worker-recovery-2026-11-04.json`. It queued
+  50 distinct one-page PDFs in 1.775 seconds, forcibly killed the sole worker
+  after 8 completions, and restarted it. After a 60-second automatic-recovery
+  grace period, 49 had completed and the interrupted `PARSING` job was still
+  `RUNNING`. Explicitly republishing that one stale job completed the run:
+  **50/50 completed, 0 failed, 1 second attempt, 0 additional attempts from a
+  post-completion duplicate delivery**. The full procedure took 81.068 seconds,
+  including the deliberate 60-second observation window. This demonstrates
+  resumability with intervention, **not automatic in-flight recovery** or
+  real-document ingestion throughput. OCR, vision, and Qdrant indexing were
+  intentionally disabled. The first run was stopped after the same 49/50
+  stall exceeded 100 seconds; its broker state was preserved in Redis DB 15.
 - Expand source diversity and labels to 60 reviewed questions; bind acceptable
   evidence IDs, measure reranker and answer quality, and run held-out tests
   before using a benchmark improvement in a résumé.
