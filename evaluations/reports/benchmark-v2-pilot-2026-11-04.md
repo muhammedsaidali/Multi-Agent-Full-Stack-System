@@ -96,6 +96,14 @@ whether scale, prompting, or model capability caused the blank outputs.
   rerunning with local-service access passed. Pytest's cache provider was
   disabled for the successful coverage run because its cache directory was
   not writable.
+- Five additional live PostgreSQL acceptance tests passed against a newly
+  created, dedicated `multi_agent_benchmark_test` database: two persistence
+  cases, one concurrent two-tenant API isolation case (with a deterministic
+  fake executor), one memory restart/scope/deletion case, and one LangGraph
+  checkpoint restart case. Each test module migrated and rolled back only the
+  dedicated `_test` database. This is a functional isolation check, **not** a load-test
+  latency or throughput result. The production application database was not
+  used for these destructive migration fixtures.
 - Expand source diversity and labels to 60 reviewed questions; bind acceptable
   evidence IDs, measure reranker and answer quality, and run held-out tests
   before using a benchmark improvement in a résumé.
