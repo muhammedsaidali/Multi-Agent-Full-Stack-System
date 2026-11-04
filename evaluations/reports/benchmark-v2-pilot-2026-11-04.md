@@ -97,6 +97,17 @@ results are in `benchmark-v2-answer-pilot-ollama-diagnostic-2026-11-04.json`
 and `benchmark-v2-answer-pilot-ollama-recheck-2026-11-04.json`. Neither result
 answered the question; the reranker remains a quality/availability bottleneck.
 
+An additional one-question reranker diagnostic on `b2-001` found that local
+`qwen2.5:3b` still returned an invalid score when the five fused candidates
+were scored individually (84.409 seconds). Local `llama3.2:3b` did score all
+five individually and moved the labeled page from fused rank 5 to reranked
+rank 1, but took 148.588 seconds. This is one exploratory query, **not** a
+reranker-quality aggregate or a viable interactive-chat latency. The slow
+per-candidate experiment was not adopted in the application. A fresh Groq
+attempt on the same query returned HTTP 401 from the currently configured
+credential, so no cloud score was obtained. The benchmark runner now records
+the sanitized failure detail and can select one labeled query for diagnosis.
+
 ## Incomplete stages and next work
 
 - Full 20-candidate local-Qwen reranking did not complete promptly. A bounded

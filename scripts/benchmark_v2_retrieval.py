@@ -46,6 +46,7 @@ def main() -> None:
     parser.add_argument("--rerank", action="store_true")
     parser.add_argument("--rerank-provider", choices=("ollama", "groq"), default="ollama")
     parser.add_argument("--rerank-limit", type=int, default=20)
+    parser.add_argument("--query-id", help="run one labeled query for diagnosis")
     parser.add_argument("--output", type=Path, help="create a machine-readable run artifact")
     args = parser.parse_args()
     document_ids = dict(item.split("=", 1) for item in args.document)
@@ -56,6 +57,10 @@ def main() -> None:
         for line in cases_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+    if args.query_id:
+        cases = [case for case in cases if case["query_id"] == args.query_id]
+        if not cases:
+            raise ValueError("unknown query ID")
     settings = load_retrieval_settings()
     client = create_qdrant_client(settings)
     try:
@@ -150,6 +155,7 @@ def main() -> None:
             rerank_result = None
             rerank_seconds = None
             rerank_error = None
+            rerank_error_detail = None
             if scorer is not None:
                 started = time.perf_counter()
                 try:
@@ -161,6 +167,7 @@ def main() -> None:
                 except Exception as error:
                     # A failed model call is a benchmark outcome, not a missing query.
                     rerank_error = type(error).__name__
+                    rerank_error_detail = str(error)
                 rerank_seconds = round(time.perf_counter() - started, 3)
             result = {
                 "query_id": case["query_id"],
@@ -176,6 +183,7 @@ def main() -> None:
                 "fusion_seconds": round(fusion_seconds, 3),
                 "reranked": rerank_result,
                 "rerank_error": rerank_error,
+                "rerank_error_detail": rerank_error_detail,
                 "rerank_seconds": rerank_seconds,
             }
             samples.append(result)
